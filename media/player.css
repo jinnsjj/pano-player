@@ -135,7 +135,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events
 #play:hover:not(:disabled) { background: var(--accent); filter: brightness(1.12); }
 #play:active:not(:disabled) { filter: brightness(.9); }
 #play svg { width: 18px; height: 18px; }
-#time { flex: none; min-width: 106px; font: var(--text-sm)/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+/* Clock column: current time, with the loop range below it. Its fixed width fits the longest
+   range ("mm:ss.cc - mm:ss.cc"), so selecting a range never narrows the timeline. */
+#clock { flex: none; display: flex; flex-direction: column; justify-content: center; width: 19ch; font: var(--text-xs)/16px var(--mono); font-variant-numeric: tabular-nums; }
+#time { font: var(--text-sm)/18px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #timeline { flex: 1; min-width: 140px; }
 #seek-track { position: relative; height: var(--control-lg); touch-action: none; user-select: none; }
 #seek-envelope { inset: 0 6px; width: calc(100% - 12px); }
@@ -149,8 +152,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events
 #loop-end { left: calc((100% - 12px) * var(--loop-end)); }
 .loop-handle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 #seek-track[data-loop-enabled=false] :is(#loop-selection, .loop-handle) { opacity: .45; }
-/* The loop range sits beside the loop toggle so the timeline stays vertically centred. */
-#loop-time { flex: none; font: var(--text-sm)/var(--control-lg) var(--mono); font-variant-numeric: tabular-nums; color: var(--highlight); white-space: nowrap; }
+#loop-time { color: var(--highlight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #loop-time:empty { display: none; }
 #loop-toggle[aria-pressed=true], #loop-toggle[aria-pressed=true]:hover { background: var(--accent); color: var(--on-accent); }
 .volume-controls { display: flex; align-items: center; gap: var(--space-2); }
@@ -260,7 +262,6 @@ footer { display: flex; gap: var(--space-2) var(--space-6); justify-content: spa
   .viewport:has(#plugin-sidebar > :not([hidden])) { grid-template-columns: minmax(0, 1fr); }
   #plugin-sidebar { padding-inline: var(--space-4); max-height: min(200px, 25dvh); }
   #transport { gap: var(--space-2); flex-wrap: wrap; }
-  #time { min-width: 100px; }
   #volume, #volume-value { display: none; }
   #view-options { margin-left: auto; }
   /* Keep floating panels short on small screens; they remain draggable and closable. */
