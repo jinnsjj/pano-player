@@ -86,7 +86,7 @@ export class PlayerPlugins {
             if (toggle) button.setAttribute('aria-label', button.title);
             const glyph = document.createElement('i'); glyph.dataset.lucide = 'chevron-down'; glyph.setAttribute('aria-hidden', 'true'); button.append(glyph);
             const body = document.createElement('div'); body.className = 'overlay-module-body plugin-panel-content';
-            body.id = button.id + '-body'; body.hidden = true; body.dataset.plugin = descriptor.id;
+            body.id = button.id + '-body'; body.hidden = true; body.dataset.plugin = descriptor.id; body.dataset.title = title;
             body.setAttribute('role', 'group'); body.setAttribute('aria-labelledby', button.id);
             button.setAttribute('aria-controls', body.id);
             const dispose = attachOverlayDisclosure(button, body);

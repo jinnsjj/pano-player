@@ -86,10 +86,10 @@ function renderHtml({ title, cspSource, script, style, icons, logo, omnitone, mo
       <label class="toggle"><input id="center" type="checkbox" aria-controls="center-marker"><span>Center</span></label>
       <label class="toggle" title="PanoView in Perspective"><input id="overview" type="checkbox" aria-controls="overview-overlay"><span>PanoView</span></label>
     </div>
-      <div id="grid-menu" class="overlay-module-body overlay-menu" role="group" aria-labelledby="grid-settings" hidden>
+      <div id="grid-menu" class="overlay-module-body overlay-menu" data-title="Grid" role="group" aria-labelledby="grid-settings" hidden>
         <label class="overlay-opacity">Opacity<output id="gridOpacity-value" aria-hidden="true">100%</output><input id="gridOpacity" type="range" min="0" max="1" step="0.01" value="1" aria-label="Grid opacity"></label>
       </div>
-      <div id="powermap-menu" class="overlay-module-body overlay-menu" role="group" aria-labelledby="powermap-settings" hidden>
+      <div id="powermap-menu" class="overlay-module-body overlay-menu" data-title="PowerMap" role="group" aria-labelledby="powermap-settings" hidden>
         <label>Algorithm<select id="mapAlgorithm" aria-label="PowerMap algorithm"><option value="music">MUSIC</option><option value="pwd">PWD</option></select></label>
         <label>Sources<select id="mapSources" aria-label="MUSIC sources"><option value="1">1</option><option value="2">2</option></select></label>
         <label class="overlay-opacity">Opacity<output id="opacity-value" aria-hidden="true">75%</output><input id="opacity" type="range" min="0" max="1" step="0.01" value="0.75" aria-label="PowerMap opacity"></label>

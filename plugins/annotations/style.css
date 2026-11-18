@@ -1,36 +1,36 @@
 .plugin-panel-content:has(#annotation-file) { min-width: 0; }
-#annotation-open, #annotation-clear { width: 28px; height: 28px; min-width: 28px; min-height: 28px; padding: 4px; }
+#annotation-open, #annotation-clear { width: var(--control, 28px); height: var(--control, 28px); min-width: var(--control, 28px); min-height: var(--control, 28px); padding: var(--space-1, 4px); }
 #annotation-name { min-width: 0; max-width: min(280px, 100% - 80px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-#annotation-count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-#annotation-sources { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+#annotation-count { font-size: var(--text-sm, 12px); color: var(--muted); font-variant-numeric: tabular-nums; }
+#annotation-sources { display: flex; flex-wrap: wrap; gap: var(--space-1, 4px) var(--space-4, 16px); }
 #annotation-sources:empty { display: none; }
 #annotation-sources .annotation-source { overflow-wrap: anywhere; }
 .annotation-source > span:last-child { min-width: 0; }
-#annotation-fields { min-width: 0; margin: 6px 0 0; padding: 0; border: 0; }
-#annotation-fields legend { margin-bottom: 4px; padding: 0; font-size: 12px; color: var(--muted); }
-#annotation-field-options { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+#annotation-fields { min-width: 0; margin: var(--space-2, 8px) 0 0; padding: 0; border: 0; }
+#annotation-fields legend { margin-bottom: var(--space-1, 4px); padding: 0; font-size: var(--text-sm, 12px); color: var(--muted); }
+#annotation-field-options { display: flex; flex-wrap: wrap; gap: var(--space-1, 4px) var(--space-4, 16px); }
 #annotation-field-options .annotation-field { min-width: 0; max-width: 100%; }
 .annotation-field > span { min-width: 0; overflow-wrap: anywhere; }
 #annotation-fields:disabled { opacity: .6; }
 .annotation-swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
 #annotation-global-list { list-style: none; margin: 0; padding: 0; }
-#annotation-global-list li { display: flex; align-items: flex-start; gap: 8px; padding-block: 10px; border-top: 1px solid #383c40; }
+#annotation-global-list li { display: flex; align-items: flex-start; gap: var(--space-2, 8px); padding-block: var(--space-3, 12px); border-top: 1px solid var(--stage-line, #ffffff26); }
 #annotation-global-list li:first-child { padding-top: 0; border-top: 0; }
 #annotation-global-list .annotation-swatch { margin-top: 5px; }
 #annotation-global-list li > div { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.annotation-global-source { display: block; margin-top: 4px; color: #aeb4bb; font-size: 12px; }
-#annotation-status { display: block; color: var(--map-accent); font-size: 12px; overflow-wrap: anywhere; }
-#annotation-format { margin-top: 4px; max-width: 820px; }
-#annotation-format summary { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; list-style: none; color: var(--muted); }
+.annotation-global-source { display: block; margin-top: var(--space-1, 4px); color: var(--stage-muted, #aeb4bb); font-size: var(--text-sm, 12px); }
+#annotation-status { display: block; color: var(--warning, #e2b45c); font-size: var(--text-sm, 12px); overflow-wrap: anywhere; }
+#annotation-format { margin-top: var(--space-1, 4px); max-width: 820px; }
+#annotation-format summary { display: inline-flex; align-items: center; gap: var(--space-2, 8px); min-height: var(--control, 28px); cursor: pointer; list-style: none; color: var(--muted); }
 #annotation-format summary::-webkit-details-marker { display: none; }
 #annotation-format summary:hover, #annotation-format[open] summary { color: var(--text); }
-#annotation-format summary svg { width: 14px; height: 14px; }
-.annotation-format-content { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; padding-block: 8px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.5; }
-.annotation-format-content pre { min-width: 0; max-height: 360px; margin: 0; padding: 8px; overflow: auto; white-space: pre; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
-.annotation-format-content code { font-family: var(--vscode-editor-font-family, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12px; }
+#annotation-format summary svg { width: var(--icon-sm, 14px); height: var(--icon-sm, 14px); }
+.annotation-format-content { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: var(--space-4, 16px); padding-block: var(--space-2, 8px); border-top: 1px solid var(--line); font-size: var(--text-sm, 12px); line-height: 1.5; }
+.annotation-format-content pre { min-width: 0; max-height: 360px; margin: 0; padding: var(--space-2, 8px); overflow: auto; white-space: pre; border: 1px solid var(--line); border-radius: var(--radius, 4px); background: var(--surface); }
+.annotation-format-content code { font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: var(--text-sm, 12px); }
 .annotation-format-content pre:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .annotation-format-content dl { min-width: 0; margin: 0; }
 .annotation-format-content dt { font-weight: 600; }
-.annotation-format-content dt:not(:first-child) { margin-top: 8px; }
+.annotation-format-content dt:not(:first-child) { margin-top: var(--space-2, 8px); }
 .annotation-format-content dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 @media (max-width: 720px) { .annotation-format-content { grid-template-columns: minmax(0, 1fr); } }
