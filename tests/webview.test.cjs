@@ -124,6 +124,10 @@ test('timeline exposes an accessible range loop without replacing the native see
   assert.match(html, /id="loop-toggle"[^>]*aria-label="Loop entire media"/);
   assert.doesNotMatch(html, /id="loop-clear"/);
   assert.match(html, /id="loop-time" aria-label="Loop range" aria-live="off"/);
+  const timeline = html.match(/<div id="timeline">[\s\S]*?<\/div>\s*<\/div>/)[0];
+  assert.doesNotMatch(timeline, /id="loop-time"/, 'The range readout must not sit below the timeline');
+  assert.ok(html.indexOf('id="loop-time"') > html.indexOf('id="timeline"') && html.indexOf('id="loop-time"') < html.indexOf('id="loop-toggle"'),
+    'The range readout sits beside the loop toggle');
 });
 test('copy path and time is an icon control beside looping, shown only for host-backed videos', () => {
   const button = options => renderHtml(options).match(/<button id="copy-time"[^>]*>.*?<\/button>/)[0];

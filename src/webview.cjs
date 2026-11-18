@@ -48,8 +48,8 @@ function renderHtml({ title, cspSource, script, style, icons, logo, omnitone, mo
         <div id="loop-start" class="loop-handle" role="slider" tabindex="0" aria-label="Loop start" aria-orientation="horizontal" hidden></div>
         <div id="loop-end" class="loop-handle" role="slider" tabindex="0" aria-label="Loop end" aria-orientation="horizontal" hidden></div>
       </div>
-      <output id="loop-time" aria-label="Loop range" aria-live="off"></output>
     </div>
+    <output id="loop-time" aria-label="Loop range" aria-live="off"></output>
     <button id="loop-toggle" title="Loop entire media" aria-label="Loop entire media" aria-pressed="false" disabled><i data-lucide="repeat-2" aria-hidden="true"></i></button>
     <button id="copy-time" title="Copy path and time" aria-label="Copy path and time" disabled${hostMedia && /\.(mp4|webm|mov|mkv)$/i.test(title) ? '' : ' hidden'}><i data-lucide="copy" aria-hidden="true"></i></button>
     <div class="volume-controls"><button id="mute" title="Mute" aria-label="Mute" disabled><i data-lucide="volume-2" aria-hidden="true"></i></button><input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume"><output id="volume-value" aria-hidden="true">100%</output></div>
