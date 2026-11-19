@@ -453,6 +453,13 @@ import { attachFileDrop } from './file-drop.js';
       $('plugin-status').textContent = 'Annotation unavailable: ' + error.message; $('plugin-status').hidden = false;
     }
   }
+  // A click on the Track label opens the list directly instead of only focusing it.
+  $('audio-track-control').addEventListener('click', event => {
+    const select = $('audio-track');
+    if (event.target === select || select.disabled) return;
+    event.preventDefault(); select.focus();
+    try { select.showPicker(); } catch {}
+  });
   $('audio-track').addEventListener('change', () => {
     const [sourceId, index] = JSON.parse($('audio-track').value);
     return switchAudio(sources.get(sourceId), index ?? undefined);

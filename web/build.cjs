@@ -22,7 +22,7 @@ async function buildWeb() {
   const index = await fs.readFile(path.join(__dirname, 'index.html'), 'utf8');
   const brand = '<strong>PanoPlayer</strong></div>';
   if (!index.includes(brand)) throw new Error('web/index.html brand markup changed; update the version injection.');
-  await fs.writeFile(path.join(outdir, 'index.html'), index.replace(brand, `<strong>PanoPlayer</strong>${brandVersion(version)}</div>`));
+  await fs.writeFile(path.join(outdir, 'index.html'), index.replace(brand, `<strong>PanoPlayer${brandVersion(version)}</strong></div>`));
   for (const name of ['app', 'bootstrap']) {
     await build({ entryPoints: [path.join(__dirname, `${name}.js`)], bundle: true,
       outfile: path.join(outdir, `${name}.js`), format: 'iife', platform: 'browser',

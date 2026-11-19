@@ -20,7 +20,7 @@ function renderHtml({ title, cspSource, script, style, icons, logo, omnitone, mo
 <link rel="stylesheet" href="${escape(style)}">${extraStyle ? `<link rel="stylesheet" href="${escape(extraStyle)}">` : ''}<title>${escape(title)} - PanoPlayer</title></head>
 <body id="player">
 <header>
-  <div class="brand"><img src="${escape(logo || '')}" width="32" height="32" alt="" aria-hidden="true"><strong>PanoPlayer</strong>${brandVersion(version)}</div>
+  <div class="brand"><img src="${escape(logo || '')}" width="32" height="32" alt="" aria-hidden="true"><strong>PanoPlayer${brandVersion(version)}</strong></div>
 </header>
 <main id="player-layout">
   <div class="viewport" id="playback-viewport">
@@ -107,12 +107,12 @@ function renderHtml({ title, cspSource, script, style, icons, logo, omnitone, mo
       <button id="mapper-open" aria-label="Channel mapper" aria-controls="mapper-panel" aria-expanded="false" title="Channel mapper" disabled><i data-lucide="grid-2x2" aria-hidden="true"></i>Mapper <span id="mapper-summary">Direct</span></button>
     </div><output id="audio-switch-status" role="status" hidden></output></div>
     <section id="mapper-panel" aria-labelledby="mapper-heading" hidden>
-      <div class="mapper-toolbar"><h2 id="mapper-heading">Channel Mapper</h2><span id="mapper-format"></span><span class="mapper-position">Pre-render</span><button id="mapper-close" aria-label="Close channel mapper" title="Close channel mapper"><i data-lucide="x" aria-hidden="true"></i></button></div>
-      <div class="mapper-toolbar">
+      <div class="mapper-toolbar"><h2 id="mapper-heading">Channel Mapper</h2><span id="mapper-format"></span><span class="mapper-position">Pre-render</span>
         <label class="toggle"><input id="mapper-enabled" type="checkbox" checked><span>Enabled</span></label>
         <label>Preset <select id="mapper-preset" aria-label="Channel mapping preset"><option value="identity">Direct</option><option id="mapper-foa" value="foa">FOA Solo</option><option id="mapper-hl" value="hl">HL Solo</option><option value="clear">Silent</option><option value="custom" disabled>Custom</option></select></label>
         <button id="mapper-reset" aria-label="Reset channel mapping" title="Reset channel mapping"><i data-lucide="rotate-ccw" aria-hidden="true"></i></button>
         <button id="mapper-clear" aria-label="Clear channel mapping" title="Clear channel mapping"><i data-lucide="eraser" aria-hidden="true"></i></button>
+        <button id="mapper-close" aria-label="Close channel mapper" title="Close channel mapper"><i data-lucide="x" aria-hidden="true"></i></button>
       </div>
       <div class="mapper-table-wrap" tabindex="0" role="region" aria-label="Channel routing matrix"><table id="mapper-matrix" aria-label="Channel routing, output rows and input columns"></table></div>
       <output id="mapper-warning" role="status" hidden>Summed inputs may clip.</output>

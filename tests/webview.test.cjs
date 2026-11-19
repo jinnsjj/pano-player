@@ -154,14 +154,14 @@ test('header leaves filenames to the editor tab and metadata belongs to the foot
   const header = html.match(/<header>[\s\S]*?<\/header>/)[0];
   assert.match(header, /<img src="https:\/\/local\/icon.png" width="32" height="32"/);
   assert.doesNotMatch(header, /data-lucide="scan"/);
-  assert.match(header, /<strong>PanoPlayer<\/strong>/);
+  assert.match(header, /<strong>PanoPlayer<\/strong>/, 'Without a version, the title is only the name');
   assert.doesNotMatch(header, /review\.webm|music-badge/);
   assert.doesNotMatch(html, /id="filename"/);
   assert.doesNotMatch(html, /id="music-badge"|id="metrics"/);
   assert.match(html, /<footer><span id="detail" role="status">/);
   assert.doesNotMatch(header, /brand-version/, 'Without a version, the brand shows only the name');
   const versioned = renderHtml({ title: 'review.webm', version: '1.2.3' }).match(/<header>[\s\S]*?<\/header>/)[0];
-  assert.match(versioned, /<strong>PanoPlayer<\/strong><span class="brand-version" title="PanoPlayer version 1.2.3">v1.2.3<\/span>/);
+  assert.match(versioned, /<strong>PanoPlayer<span class="brand-version" title="PanoPlayer version 1.2.3">v1.2.3<\/span><\/strong>/);
   assert.match(renderHtml({ title: 'x', version: '<b>' }), /v&lt;b&gt;/, 'Version text is escaped');
 });
 test('the extension passes its package.json version to the player header', () => {

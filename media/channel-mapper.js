@@ -61,7 +61,7 @@ export class ChannelMapper {
     const key = labels.join(',');
     if (this.key !== key) {
       this.key = key;
-      $('mapper-matrix').innerHTML = `<thead><tr><th scope="col">Output / Input</th>${labels.map(number =>
+      $('mapper-matrix').innerHTML = `<thead><tr><th scope="col" title="Output rows, input columns">Out \\ In</th>${labels.map(number =>
         `<th scope="col">${number}</th>`).join('')}</tr></thead><tbody>${labels.map((number, output) =>
         `<tr><th scope="row">${number}</th>${labels.map((_, input) => {
           const label = `Input ${input + 1} to output ${output + 1}`;
