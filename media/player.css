@@ -221,9 +221,20 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events
 .overlay-opacity input { grid-area: 1 / 2; width: 100%; min-width: 24px; }
 .overlay-opacity output { grid-area: 1 / 3; }
 #reset-settings { color: var(--muted); }
-/* Track: one click anywhere on the control (label or value) opens the list. */
-#audio-track-control { min-width: 0; max-width: 100%; cursor: pointer; }
-#audio-track { width: min(420px, 60vw); min-width: 0; text-overflow: ellipsis; }
+/* Track: a disclosure button; the list opens below the Audio row, one track per row. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; }
+#audio-track-control { position: relative; min-width: 0; max-width: 100%; }
+.track-toggle { min-height: var(--control); max-width: min(420px, 100%); padding: 0 var(--space-1); gap: var(--space-2); justify-content: flex-start; }
+.track-toggle-label { color: var(--muted); }
+#audio-track-current { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-toggle svg { width: var(--icon-sm); height: var(--icon-sm); color: var(--muted); }
+.track-toggle[aria-expanded=true] { background: var(--hover); }
+.track-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.track-list { display: grid; gap: 2px; max-width: 560px; }
+.track-option { justify-content: flex-start; min-height: var(--control); padding: 0 var(--space-2); gap: var(--space-2); text-align: left; color: var(--text); overflow-wrap: anywhere; }
+.track-option::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.track-option[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.track-option[aria-pressed=true]::before { background: var(--accent); }
 #audio-switch-status, #plugin-status { display: block; grid-column: 2; color: var(--warning); font-size: var(--text-sm); overflow-wrap: anywhere; }
 #plugin-panels { display: contents; }
 .plugin-panel-content { min-width: 0; }

@@ -128,6 +128,14 @@ test('timeline exposes an accessible range loop without replacing the native see
   assert.doesNotMatch(timeline, /id="loop-time"/, 'The range readout must not sit below the timeline');
   assert.match(html, /<div id="clock"><output id="time"[^>]*>[^<]*<\/output><output id="loop-time"/, 'The range readout sits below the clock');
 });
+test('Track is a disclosure button whose list opens below the Audio row, backed by the hidden select', () => {
+  const html = renderHtml({ title: 'tracks.mp4' });
+  assert.match(html, /<button id="audio-track-toggle"[^>]*aria-controls="audio-track-list" aria-expanded="false"/);
+  assert.match(html, /<select id="audio-track" class="visually-hidden"[^>]*tabindex="-1"/);
+  const audio = html.slice(html.indexOf('id="audio-options"'), html.indexOf('id="mapper-panel"'));
+  assert.ok(audio.indexOf('id="audio-track-list"') > audio.indexOf('id="mapper-open"'), 'The track list sits below the Audio row');
+  assert.match(audio, /id="audio-track-list" class="overlay-module-body track-list"[^>]*hidden/);
+});
 test('copy path and time is an icon control beside looping, shown only for host-backed videos', () => {
   const button = options => renderHtml(options).match(/<button id="copy-time"[^>]*>.*?<\/button>/)[0];
   const options = { title: 'video.mp4', hostMedia: true };

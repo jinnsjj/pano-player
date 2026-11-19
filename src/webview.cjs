@@ -98,14 +98,14 @@ function renderHtml({ title, cspSource, script, style, icons, logo, omnitone, mo
     <output id="plugin-status" role="status" hidden></output>
     <div id="audio-options" class="settings-section" role="group" aria-labelledby="audio-heading">
       <h2 id="audio-heading"><i data-lucide="audio-lines" aria-hidden="true"></i>Audio</h2><div class="settings-row">
-      <label id="audio-track-control">Track <select id="audio-track" aria-label="Audio source and track" disabled></select></label>
+      <div id="audio-track-control"><button id="audio-track-toggle" class="track-toggle" aria-controls="audio-track-list" aria-expanded="false" disabled><span class="track-toggle-label">Track</span><span id="audio-track-current"></span><i data-lucide="chevron-down" aria-hidden="true"></i></button><select id="audio-track" class="visually-hidden" aria-label="Audio source and track" tabindex="-1" aria-hidden="true" disabled></select></div>
       <button id="audio-open" title="Open external audio" aria-label="Open external audio" disabled><i data-lucide="folder-open" aria-hidden="true"></i></button>
       <input id="audio-file" type="file" accept=".mp4,.webm,.wav,.flac,.mov,.mkv" hidden>
       <label>Monitor <select id="listening" aria-label="Listening mode"><option value="binaural">Binaural</option><option value="stereo">Stereo</option><option id="bypass-option" value="bypass" hidden>Bypass</option><option id="no-audio-option" value="none" hidden>No audio</option></select></label>
       <label>Channel <select id="order" aria-label="FOA channel order"><option>WYZX</option><option>WXYZ</option></select></label>
       <label>Norm <select id="normalization" aria-label="FOA input normalization"><option>SN3D</option><option>N3D</option></select></label>
       <button id="mapper-open" aria-label="Channel mapper" aria-controls="mapper-panel" aria-expanded="false" title="Channel mapper" disabled><i data-lucide="grid-2x2" aria-hidden="true"></i>Mapper <span id="mapper-summary">Direct</span></button>
-    </div><output id="audio-switch-status" role="status" hidden></output></div>
+    </div><div id="audio-track-list" class="overlay-module-body track-list" role="group" aria-label="Audio tracks" hidden></div><output id="audio-switch-status" role="status" hidden></output></div>
     <section id="mapper-panel" aria-labelledby="mapper-heading" hidden>
       <div class="mapper-toolbar"><h2 id="mapper-heading">Channel Mapper</h2><span id="mapper-format"></span><span class="mapper-position">Pre-render</span>
         <label class="toggle"><input id="mapper-enabled" type="checkbox" checked><span>Enabled</span></label>

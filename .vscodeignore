@@ -50,6 +50,7 @@
 !media/monitor.js
 !media/omnitone.min.js
 !media/overlay-controls.js
+!media/track-menu.js
 !media/overlay-layer.js
 !media/pcm-processor.js
 !media/player.css

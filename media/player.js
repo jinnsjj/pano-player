@@ -13,6 +13,7 @@ import { PlayerPlugins } from './plugins.js';
 import { codecInfo } from './codec-info.js';
 import { attachOverlayDisclosure } from './overlay-controls.js';
 import { attachFileDrop } from './file-drop.js';
+import { attachTrackMenu } from './track-menu.js';
 (() => {
   'use strict';
   const hostApi = acquireVsCodeApi();
@@ -42,7 +43,7 @@ import { attachFileDrop } from './file-drop.js';
   let resolvePlaybackReady;
   const playbackReady = new Promise(resolve => { resolvePlaybackReady = resolve; });
   let switchingTrack = false;
-  let audioSource = 'primary', switchRequest = 0;
+  let audioSource = 'primary', switchRequest = 0, trackMenu;
   let sessionReceived = false, pluginsReady;
   const mediaSession = crypto.randomUUID();
   let copyRequest = 0, copyTimer;
@@ -275,6 +276,7 @@ import { attachFileDrop } from './file-drop.js';
     $('audio-track').value = JSON.stringify([audioSource, video.audioTrackIndex >= 0 ? video.audioTrackIndex : null]);
     $('audio-track').title = $('audio-track').selectedOptions[0]?.textContent ?? '';
     $('audio-track').disabled = $('audio-open').disabled = !ready;
+    trackMenu?.sync();
     const bypass = video.channels > 0 && ![4, 6].includes(video.channels);
     const noAudio = video.channels === 0;
     for (const id of ['enabled', 'opacity', 'order', 'normalization', 'listening']) $(id).disabled = bypass || noAudio;
@@ -312,6 +314,7 @@ import { attachFileDrop } from './file-drop.js';
     $('empty').hidden = !waitingForHevc;
     if (waitingForHevc) $('status').textContent = 'Decoding HEVC video';
     $('audio-track').disabled = $('audio-open').disabled = false;
+    trackMenu?.sync();
     $('play').disabled = false; $('mute').disabled = video.channels === 0; transport();
     if (stats.canPlayMs === null) { stats.canPlayMs = performance.now(); diagnostic('Streaming canplay: ' + stats.canPlayMs.toFixed(1) + ' ms'); }
   }
@@ -324,6 +327,7 @@ import { attachFileDrop } from './file-drop.js';
     resolvePlaybackReady();
     mapper.sync();
     $('audio-track').disabled = $('audio-open').disabled = true;
+    trackMenu?.sync();
     const message = 'Playback failed: ' + (video.error?.message || 'codec or resource unavailable');
     $('empty').hidden = false; $('status').textContent = message; $('retry').hidden = false;
     transport();
@@ -453,17 +457,13 @@ import { attachFileDrop } from './file-drop.js';
       $('plugin-status').textContent = 'Annotation unavailable: ' + error.message; $('plugin-status').hidden = false;
     }
   }
-  // A click on the Track label opens the list directly instead of only focusing it.
-  $('audio-track-control').addEventListener('click', event => {
-    const select = $('audio-track');
-    if (event.target === select || select.disabled) return;
-    event.preventDefault(); select.focus();
-    try { select.showPicker(); } catch {}
-  });
   $('audio-track').addEventListener('change', () => {
     const [sourceId, index] = JSON.parse($('audio-track').value);
     return switchAudio(sources.get(sourceId), index ?? undefined);
   });
+  // Registered after the player's handler: rows set the select's value and fire 'change'.
+  trackMenu = attachTrackMenu({ select: $('audio-track'), toggle: $('audio-track-toggle'),
+    current: $('audio-track-current'), list: $('audio-track-list') });
   $('audio-open').addEventListener('click', () => api.postMessage({ type: 'select-audio' }));
   $('enabled').addEventListener('change', () => { monitor.setEnabled($('enabled').checked); lastMap = null; clear(); persist({ enabled: $('enabled').checked }); updateDetail(); });
   function updateMapControls() {
