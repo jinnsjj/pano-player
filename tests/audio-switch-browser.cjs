@@ -90,7 +90,7 @@ const path = require('node:path');
     assert.equal(await frame.evaluate(() => __PANO_PLAYER__.getState().paused), true);
     assert.ok(Math.abs(await frame.evaluate(() => originalVideo.currentTime) - 2) < .1);
     await frame.locator('#meter').check();
-    if (await frame.locator('#foa-menu').isHidden()) await frame.locator('#foa-settings').click();
+    if (await frame.locator('#monitor-menu').isHidden()) await frame.locator('#monitor-settings').click();
     await frame.locator('#enabled').check();
     await frame.locator('#play').click();
     await frame.waitForFunction(() => __PANO_PLAYER__.monitor.meterData && __PANO_PLAYER__.getState().received > 1);

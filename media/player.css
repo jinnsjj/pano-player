@@ -213,10 +213,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events
 .overlay-module-toggle svg { width: var(--icon-sm); height: var(--icon-sm); }
 .overlay-module-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
 .overlay-module-body { grid-column: 2; min-width: 0; overflow-wrap: anywhere; padding: 2px 0 2px var(--space-3); border-left: 2px solid var(--line); }
-.overlay-module-body[data-title]::before, .foa-menu > .overlay-menu[data-title]::before { content: attr(data-title); display: block; color: var(--text); font-size: var(--text-sm); font-weight: 600; line-height: var(--control); }
+.overlay-module-body[data-title]::before, .monitor-menu > .overlay-menu[data-title]::before { content: attr(data-title); display: block; color: var(--text); font-size: var(--text-sm); font-weight: 600; line-height: var(--control); }
 .overlay-menu { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
 .overlay-menu[data-title]::before { display: inline-block; min-width: 88px; }
-.foa-menu { display: grid; gap: var(--space-1); }
+.monitor-menu { display: grid; gap: var(--space-1); }
 .overlay-menu > label { display: inline-flex; gap: var(--space-2); }
 .overlay-menu > .overlay-opacity { display: inline-grid; grid-template-columns: auto 128px 4ch; align-items: center; gap: var(--space-2); min-height: var(--control); max-width: 100%; }
 .overlay-opacity input { grid-area: 1 / 2; width: 100%; min-width: 24px; }
@@ -240,10 +240,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events
 #plugin-panels { display: contents; }
 .plugin-panel-content { min-width: 0; }
 #mapper-open { min-height: var(--control); padding: 0 var(--space-2); color: var(--text); }
-#foa-settings { gap: var(--space-2); padding: 0 var(--space-2); color: var(--text); }
-#foa-summary { color: var(--muted); font-size: var(--text-sm); }
+#monitor-settings { gap: var(--space-2); padding: 0 var(--space-2); color: var(--text); }
+#monitor-summary { color: var(--muted); font-size: var(--text-sm); }
 #mapper-summary { color: var(--muted); font-size: var(--text-sm); }
-#mapper-panel { min-width: 0; border-top: 1px solid var(--line); padding-block: var(--space-2) var(--space-1); }
+/* Inside the Monitor menu the matrix aligns with the row values, under its Routing row. */
+#mapper-panel { min-width: 0; padding: var(--space-1) 0 var(--space-2) calc(88px + var(--space-4)); }
 .mapper-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: center; margin-bottom: var(--space-2); }
 .mapper-toolbar h2 { margin: 0; font-size: var(--text-md); font-weight: 600; }
 #mapper-format, .mapper-position { color: var(--muted); font-size: var(--text-sm); }

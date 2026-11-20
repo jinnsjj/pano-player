@@ -53,9 +53,15 @@ test('review UI keeps direct view tabs, labeled setting groups and accessible tr
   for (const [group, icon] of [['projection', 'globe'], ['overlay', 'layers'], ['audio', 'audio-lines']]) {
     assert.ok(settings.includes(`id="${group}-heading"><i data-lucide="${icon}" aria-hidden="true">`));
   }
-  const foa = settings.match(/<div id="foa-menu"[\s\S]*?<\/div>/)[0];
-  assert.match(foa, />Channel order <select id="order"/); assert.match(foa, />Normalization <select id="normalization"/);
-  assert.match(settings, /<button id="foa-settings"[^>]*aria-controls="foa-menu" aria-expanded="false"/);
+  // One Monitor menu holds layout, mode, FOA input and PowerMap.
+  const monitorMenu = settings.slice(settings.indexOf('id="monitor-menu"'), settings.indexOf('id="audio-switch-status"'));
+  for (const id of ['channel-layout', 'listening', 'order', 'normalization', 'enabled', 'mapAlgorithm', 'mapSources', 'opacity']) assert.ok(monitorMenu.includes(`id="${id}"`), id);
+  assert.match(monitorMenu, />Channel order <select id="order"/); assert.match(monitorMenu, />Normalization <select id="normalization"/);
+  assert.match(settings, /<button id="monitor-settings"[^>]*aria-controls="monitor-menu" aria-expanded="false"/);
+  const audioRow = settings.slice(settings.indexOf('id="audio-heading"'), settings.indexOf('id="monitor-menu"'));
+  assert.doesNotMatch(audioRow, /id="channel-layout"|id="listening"|id="order"|id="mapper-open"/, 'The Audio row shows only Track and the Monitor button');
+  for (const id of ['mapper-open', 'mapper-panel']) assert.ok(monitorMenu.includes(`id="${id}"`), id + ' is inside the Monitor menu');
+  assert.ok(monitorMenu.indexOf('id="mapper-panel"') < monitorMenu.indexOf('data-title="FOA input"'), 'The matrix opens under its Routing row');
   assert.match(settings, /<select id="listening"[\s\S]*?<option value="mono"[^>]*>Mono<\/option>/);
   assert.match(html, /<option value="auto">Auto<\/option>/);
   assert.match(html, /id="reset-settings"[^>]*aria-label="Restore default settings"/);
@@ -64,10 +70,8 @@ test('review UI keeps direct view tabs, labeled setting groups and accessible tr
   assert.equal((overlaySection.match(/class="overlay-control"/g) || []).length, 1, 'Only Grid has a disclosure in Overlay');
   assert.doesNotMatch(overlaySection, /id="enabled"|id="powermap-settings"/, 'PowerMap moved to the FOA menu');
   assert.equal((settings.match(/class="overlay-opacity"/g) || []).length, 2);
-  const foaMenu = settings.slice(settings.indexOf('id="foa-menu"'), settings.indexOf('id="audio-switch-status"'));
-  for (const id of ['order', 'normalization', 'enabled', 'mapAlgorithm', 'mapSources', 'opacity']) assert.ok(foaMenu.includes(`id="${id}"`), id);
   assert.match(settings, /<select id="channel-layout" aria-label="Channel layout"/);
-  assert.ok(settings.indexOf('id="channel-layout"') < settings.indexOf('id="listening"'), 'Layout precedes Monitor');
+  assert.ok(settings.indexOf('id="channel-layout"') < settings.indexOf('id="listening"'), 'Layout precedes the monitor mode');
   for (const [id, label, input] of [['grid', 'Grid', 'gridOpacity']]) {
     const button = settings.match(new RegExp(`<button id="${id}-settings"[^>]*>`))[0];
     assert.ok(button.includes(`aria-label="${label} settings"`));
@@ -141,8 +145,8 @@ test('Track is a disclosure button whose list opens below the Audio row, backed 
   const html = renderHtml({ title: 'tracks.mp4' });
   assert.match(html, /<button id="audio-track-toggle"[^>]*aria-controls="audio-track-list" aria-expanded="false"/);
   assert.match(html, /<select id="audio-track" class="visually-hidden"[^>]*tabindex="-1"/);
-  const audio = html.slice(html.indexOf('id="audio-options"'), html.indexOf('id="mapper-panel"'));
-  assert.ok(audio.indexOf('id="audio-track-list"') > audio.indexOf('id="mapper-open"'), 'The track list sits below the Audio row');
+  const audio = html.slice(html.indexOf('id="audio-options"'), html.indexOf('id="audio-switch-status"'));
+  assert.ok(audio.indexOf('id="audio-track-list"') > audio.indexOf('id="monitor-settings"'), 'The track list sits below the Audio row');
   assert.match(audio, /id="audio-track-list" class="overlay-module-body track-list"[^>]*hidden/);
 });
 test('copy path and time is an icon control beside looping, shown only for host-backed videos', () => {

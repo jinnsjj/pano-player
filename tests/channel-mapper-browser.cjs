@@ -38,7 +38,7 @@ function wav(channels, seconds = 30) {
     assert.deepEqual(await frame.locator('#mapper-matrix tbody th').allTextContents(), ['1', '2', '3', '4', '5', '6']);
     assert.equal(await frame.locator('[data-output="4"][data-input="4"]').getAttribute('aria-label'), 'Input 5 to output 5');
     await frame.locator('#meter').check();
-    if (await frame.locator('#foa-menu').isHidden()) await frame.locator('#foa-settings').click();
+    if (await frame.locator('#monitor-menu').isHidden()) await frame.locator('#monitor-settings').click();
     await frame.locator('#enabled').check();
     await frame.locator('#listening').selectOption('stereo');
     await frame.evaluate(() => {
@@ -66,7 +66,7 @@ function wav(channels, seconds = 30) {
     near(await measure('hl'), [.2, .4]);
     await frame.waitForFunction(() => mapAlpha.every(value => value === 0));
     await frame.locator('#listening').selectOption('binaural');
-    if (await frame.locator('#foa-menu').isHidden()) await frame.locator('#foa-settings').click();
+    if (await frame.locator('#monitor-menu').isHidden()) await frame.locator('#monitor-settings').click();
     await frame.locator('#order').selectOption('WXYZ');
     assert.deepEqual(await frame.locator('#mapper-matrix tbody th').allTextContents(), ['1', '2', '3', '4', '5', '6']);
     await frame.locator('#normalization').selectOption('N3D');

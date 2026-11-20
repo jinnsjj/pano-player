@@ -534,7 +534,8 @@ test('non-FOA channel counts disable FOA controls while retaining Spatial view a
     const s = setup(), video = s.get('video');
     video.channels = channels; video.currentTime = 4; video.paused = false;
     video.fire('loadedmetadata');
-    for (const id of ['enabled', 'opacity', 'order', 'normalization', 'foa-settings']) assert.equal(s.get(id).disabled, true);
+    for (const id of ['enabled', 'opacity', 'order', 'normalization']) assert.equal(s.get(id).disabled, true);
+    assert.equal(s.get('monitor-settings').disabled, false, 'The Monitor menu stays available for every layout');
     // Mono and stereo are layouts with their own monitor modes; other counts pass through.
     const layout = { 1: 'mono', 2: 'stereo' }[channels] ?? 'bypass';
     assert.equal(s.get('channel-layout').value, layout); assert.equal(s.get('channel-layout').disabled, true);
@@ -569,9 +570,9 @@ test('six channels can be monitored as 5.1: FOA controls and binaural are unavai
   video.channels = 6; video.fire('loadedmetadata');
   assert.equal(s.get('channel-layout').disabled, false);
   s.get('channel-layout').value = '5.1'; s.get('channel-layout').fire('change');
-  for (const id of ['enabled', 'opacity', 'order', 'normalization', 'foa-settings', 'mapAlgorithm']) assert.equal(s.get(id).disabled, true, id);
+  for (const id of ['enabled', 'opacity', 'order', 'normalization', 'mapAlgorithm']) assert.equal(s.get(id).disabled, true, id);
   assert.equal(s.get('enabled').checked, false); assert.equal(s.get('listening').value, 'stereo');
-  assert.match(s.get('detail').textContent, /5\.1 · stereo/); assert.doesNotMatch(s.get('detail').textContent, /MUSIC/);
+  assert.match(s.get('detail').textContent, /5\.1 · stereo/); assert.equal(s.get('monitor-summary').textContent, '5.1 · Stereo'); assert.doesNotMatch(s.get('detail').textContent, /MUSIC/);
   assert.equal(s.persisted()?.listening ?? 'binaural', 'binaural', 'The binaural preference survives a 5.1 session');
   s.get('channel-layout').value = 'foa-hl'; s.get('channel-layout').fire('change');
   assert.equal(s.get('enabled').checked, true); assert.equal(s.get('listening').value, 'binaural');

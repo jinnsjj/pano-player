@@ -37,7 +37,7 @@ runtime dependency.
   prebuffers while playback continues; failed switches keep the old audio.
   Sources share time zero and playback uses the shorter duration. File references
   remain in memory only until the player is closed or reloaded.
-- Audio > Mapper opens the pre-render channel matrix, including FOA Solo and
+- Audio > Monitor > Mapper opens the pre-render channel matrix, including FOA Solo and
   HL Solo for six-channel sources. It changes routing without restarting playback.
   Same-channel-count source switches retain the matrix; other layouts reset to
   Direct. Mapping is session-local and is never saved in localStorage.

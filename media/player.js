@@ -114,7 +114,7 @@ import { layoutLabels, layoutsFor, defaultLayout, isFoaLayout, modesFor, effecti
     overview.setEnabled(preferences.overview);
     monitor.setMode(preferences.listening); monitor.setOrder(preferences.order);
     monitor.setNormalization(preferences.normalization); monitor.setEnabled(preferences.enabled);
-    foaSummary();
+    monitorSummary();
     monitor.setPowermap(preferences.mapAlgorithm, preferences.mapSources); updateMapControls();
     lastMap = null; clear();
     monitor.setVolume(preferences.volume); monitor.setMuted(preferences.muted);
@@ -230,7 +230,6 @@ import { layoutLabels, layoutsFor, defaultLayout, isFoaLayout, modesFor, effecti
     $('channel-layout').replaceChildren(...layouts.map(id => new Option(layoutLabels[id], id)));
     $('channel-layout').value = layout;
     $('channel-layout').disabled = layouts.length < 2;
-    $('channel-layout-control').hidden = noAudio;
     for (const id of ['binaural', 'stereo', 'mono']) {
       const option = $('listening').querySelector?.(`option[value="${id}"]`);
       if (option) option.hidden = !modes.includes(id);
@@ -239,10 +238,11 @@ import { layoutLabels, layoutsFor, defaultLayout, isFoaLayout, modesFor, effecti
     $('no-audio-option').hidden = !noAudio;
     $('listening').value = noAudio ? 'none' : effectiveMode(layout, preferences.listening);
     $('listening').disabled = modes.length < 2;
-    for (const id of ['enabled', 'opacity', 'order', 'normalization', 'foa-settings']) $(id).disabled = !foa;
+    for (const id of ['enabled', 'opacity', 'order', 'normalization']) $(id).disabled = !foa;
+    $('monitor-settings').disabled = noAudio;
     $('enabled').checked = foa && preferences.enabled; monitor.enabled = foa && preferences.enabled;
     if (!foa) { clear(); lastMap = null; }
-    updateMapControls(); foaSummary();
+    updateMapControls(); monitorSummary();
     $('audio-format').textContent = { mono: 'Mono audio', stereo: 'Stereo audio', '5.1': '5.1 audio' }[layout] ?? video.channels + '-channel audio';
     $('audio-poster').hidden = hasVideo || foa;
   }
@@ -495,7 +495,7 @@ import { layoutLabels, layoutsFor, defaultLayout, isFoaLayout, modesFor, effecti
     monitor.setPowermap(mapAlgorithm, mapSources); lastMap = null; clear();
     persist({ mapAlgorithm, mapSources }); updateMapControls(); updateDetail();
   });
-  const disposeOverlayControls = ['grid', 'foa'].map(id => attachOverlayDisclosure($(id + '-settings'), $(id + '-menu')));
+  const disposeOverlayControls = ['grid', 'monitor'].map(id => attachOverlayDisclosure($(id + '-settings'), $(id + '-menu')));
   $('opacity').addEventListener('input', () => { level('opacity'); persist({ opacity: Number($('opacity').value) }); draw(); });
   $('projection').addEventListener('change', () => { persist({ projection: $('projection').value }); void selectProjection(); });
   $('layout').addEventListener('change', () => { persist({ layout: $('layout').value }); void selectProjection(); });
@@ -541,10 +541,15 @@ import { layoutLabels, layoutsFor, defaultLayout, isFoaLayout, modesFor, effecti
     monitor.setChannelRouting(createRouting(video.channels));
     persist({ ...defaults }); applyPreferences();
   });
-  function foaSummary() {
-    $('foa-summary').textContent = $('order').value + ' · ' + $('normalization').value + ($('enabled').checked ? ' · PowerMap' : '');
+  // The Monitor button summarises its menu, e.g. "FOA+HL · Binaural · PowerMap" or "5.1 · Mono".
+  function monitorSummary() {
+    if (video.channels === 0) { $('monitor-summary').textContent = 'No audio'; return; }
+    const layout = currentLayout(), mode = effectiveMode(layout, preferences.listening);
+    const modeLabel = { binaural: 'Binaural', stereo: 'Stereo', mono: 'Mono' }[mode];
+    $('monitor-summary').textContent = [layoutLabels[layout], modeLabel !== layoutLabels[layout] && modeLabel,
+      isFoaLayout(layout) && $('enabled').checked && 'PowerMap'].filter(Boolean).join(' · ');
   }
-  for (const id of ['order', 'normalization', 'enabled']) $(id).addEventListener('change', foaSummary);
+  for (const id of ['listening', 'enabled']) $(id).addEventListener('change', monitorSummary);
   $('channel-layout').addEventListener('change', () => {
     if (monitor.setLayout?.($('channel-layout').value) === false) return;
     lastMap = null; clear(); applyLayoutControls(); updateDetail();
