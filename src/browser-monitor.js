@@ -94,7 +94,14 @@ export class FoaMonitor {
     this.headlocked = this.context.createGain(); this.headlocked.gain.value = 0;
     this.capture.connect(this.headlocked, 1);
     this.headlocked.connect(this.context.destination);
-    for (const node of [this.output, this.fallback, this.stereo, this.headlocked]) node.connect(this.meterInput);
+    // Mono: one-channel nodes downmix their input; connecting them to the stereo destination
+    // feeds the same signal to both ears. FOA mono is the omni W at the stereo decode's centre level.
+    const monoNode = () => { const node = this.context.createGain(); node.gain.value = 0;
+      node.channelCount = 1; node.channelCountMode = 'explicit'; node.channelInterpretation = 'speakers'; return node; };
+    this.mono = monoNode(); this.mono.connect(this.context.destination);
+    this.headlockedMono = monoNode(); this.capture.connect(this.headlockedMono, 1);
+    this.headlockedMono.connect(this.context.destination);
+    for (const node of [this.output, this.fallback, this.stereo, this.headlocked, this.mono, this.headlockedMono]) node.connect(this.meterInput);
     const splitter = this.context.createChannelSplitter(4);
     const merger = this.context.createChannelMerger(2);
     this.capture.connect(splitter);
@@ -106,6 +113,8 @@ export class FoaMonitor {
       }
     }
     merger.connect(this.stereo);
+    const omni = this.context.createGain(); omni.gain.value = .5;
+    splitter.connect(omni, 0); omni.connect(this.mono);
     if (this.orientation) this.renderer.setRotationMatrixFromCamera(this.orientation);
     this.configure();
     // Only intercept native audio after every playback node is connected.
@@ -196,7 +205,7 @@ export class FoaMonitor {
     if (this.source) this.renderer?.setRotationMatrixFromCamera(matrix);
   }
   setMode(mode) {
-    if (!['stereo', 'binaural'].includes(mode)) return;
+    if (!['stereo', 'binaural', 'mono'].includes(mode)) return;
     if (this.mode !== mode) this.resetMeter();
     this.mode = mode; this.applyGain();
   }
@@ -253,7 +262,9 @@ export class FoaMonitor {
     for (const [node, value] of [[this.fallback, this.bypass || !this.ready ? volume : 0],
       [this.output, this.ready && this.mode === 'binaural' ? volume : 0],
       [this.stereo, this.ready && this.mode === 'stereo' ? volume : 0],
-      [this.headlocked, this.ready && this.channelCount === 6 ? volume : 0]]) {
+      [this.mono, this.ready && this.mode === 'mono' ? volume : 0],
+      [this.headlocked, this.ready && this.channelCount === 6 && this.mode !== 'mono' ? volume : 0],
+      [this.headlockedMono, this.ready && this.channelCount === 6 && this.mode === 'mono' ? volume : 0]]) {
       if (!node) continue;
       if (ramp && node.gain.linearRampToValueAtTime) {
         const now = this.context.currentTime;
@@ -270,7 +281,7 @@ export class FoaMonitor {
     if (!preserveVideo) this.video.dispose?.();
     if (this.capture) this.capture.port.onmessage = null;
     if (this.meterNode) this.meterNode.port.onmessage = null;
-    for (const key of ['source', 'capture', 'output', 'fallback', 'stereo', 'headlocked', 'meterInput', 'meterNode']) this[key]?.disconnect?.();
+    for (const key of ['source', 'capture', 'output', 'fallback', 'stereo', 'mono', 'headlocked', 'headlockedMono', 'meterInput', 'meterNode']) this[key]?.disconnect?.();
     this.renderer?.output.disconnect();
     if (!preserveContext) void this.context?.close();
   }

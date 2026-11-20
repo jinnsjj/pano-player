@@ -53,11 +53,15 @@ test('review UI keeps direct view tabs, labeled setting groups and accessible tr
   for (const [group, icon] of [['projection', 'globe'], ['overlay', 'layers'], ['audio', 'audio-lines']]) {
     assert.ok(settings.includes(`id="${group}-heading"><i data-lucide="${icon}" aria-hidden="true">`));
   }
-  assert.match(settings, />Channel <select id="order"/);
+  const foa = settings.match(/<div id="foa-menu"[\s\S]*?<\/div>/)[0];
+  assert.match(foa, />Channel order <select id="order"/); assert.match(foa, />Normalization <select id="normalization"/);
+  assert.match(settings, /<button id="foa-settings"[^>]*aria-controls="foa-menu" aria-expanded="false"/);
+  assert.match(settings, /<select id="listening"[\s\S]*?<option value="mono"[^>]*>Mono<\/option>/);
   assert.match(html, /<option value="auto">Auto<\/option>/);
   assert.match(html, /id="reset-settings"[^>]*aria-label="Restore default settings"/);
   for (const label of ['Grid opacity', 'PowerMap opacity']) assert.ok(html.includes('aria-label="' + label + '"'));
-  assert.equal((settings.match(/class="overlay-control"/g) || []).length, 2);
+  const overlaySection = settings.slice(settings.indexOf('id="overlay-options"'), settings.indexOf('id="audio-options"'));
+  assert.equal((overlaySection.match(/class="overlay-control"/g) || []).length, 2);
   assert.equal((settings.match(/class="overlay-opacity"/g) || []).length, 2);
   for (const [id, label, input] of [['grid', 'Grid', 'gridOpacity'], ['powermap', 'PowerMap', 'opacity']]) {
     const button = settings.match(new RegExp(`<button id="${id}-settings"[^>]*>`))[0];

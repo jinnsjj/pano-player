@@ -9,7 +9,7 @@ const choices = {
   projection: ['auto', '180', '360', 'eac'], layout: ['mono', 'sbs', 'tb'],
   rotation: ['0', '90', '180', '270'],
   perspectiveRatio: ['4:3', '16:9'],
-  view: ['flat', 'spatial'], listening: ['binaural', 'stereo'],
+  view: ['flat', 'spatial'], listening: ['binaural', 'stereo', 'mono'],
   order: ['WYZX', 'WXYZ'], normalization: ['SN3D', 'N3D'],
   mapAlgorithm: ['music', 'pwd'], mapSources: [1, 2],
 };

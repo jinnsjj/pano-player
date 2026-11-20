@@ -38,7 +38,7 @@ To use PanoPlayer by default for MP4 and WebM, add these associations to your se
 - Mono/stereo audio passes through unchanged apart from optional channel mapping, volume and mute. Panorama and Perspective remain available; FOA processing is disabled.
 - Videos without audio use a video clock and support both views, seeking and replay without initializing audio decoders or DSP.
 - Four-channel input must be first-order Ambisonics, not quadraphonic speaker audio. Select WYZX (ACN) or WXYZ, and SN3D or N3D. Defaults are WYZX/SN3D; FuMa is unsupported.
-- Binaural monitoring follows the camera direction. Stereo Monitor stays aligned to the recording axes. WAV and FLAC can display a standalone PowerMap.
+- Binaural monitoring follows the camera direction. Stereo Monitor stays aligned to the recording axes. Mono Monitor plays 0.5 x W in both ears (the stereo decode's level for a centred source); FOA+HL head-locked channels are summed to mono. WAV and FLAC can display a standalone PowerMap.
 - Six channels are interpreted as **FOA+HL**: channels 1-4 are FOA; channels 5/6 are head-locked L/R, mixed unchanged into both listening modes before volume/mute. Camera rotation, channel-order selection, normalization and PowerMap affect only FOA. The meter measures the combined output. Ordinary 5.1 speaker-layout audio is not supported as surround audio.
 - **Audio > Track** is one source-and-track menu showing filename, track name, language, channel count and codec. The folder button adds a host-selected WAV, FLAC, MP4, WebM, MOV or MKV audio source. Choose an original-file entry to restore its audio. Sources and selection are session-local, not saved preferences. The primary decodable track is selected initially. Channel counts other than four or six use Bypass; playback is limited to 32 channels by Web Audio, with output mapping determined by the browser and device.
 - Switching prebuffers a silent audio-only decoder on the live AudioContext while the original picture and audio keep playing. Handoff trims the buffered PCM prefix to the current playback time, ramps gains over 10 ms, replaces the envelope and resets meter/PowerMap history. It does not reopen the video decoder, seek the video or clear the picture. Pausing/seeking during preparation is honored; a newer selection cancels stale work, and failures/timeouts retain the current route. This is not a sample-exact ABX switching guarantee.
@@ -136,7 +136,7 @@ The Panorama/Perspective tabs and Reset view
 button sit in the transport bar. View tabs use compact icons with hover labels and
 keyboard navigation. Grid and PowerMap each form a bordered control group. Controls
 follow VS Code theme colors, with dark and light fallbacks.
-Audio's Channel control selects WYZX/WXYZ order.
+Audio > FOA selects WYZX/WXYZ channel order and SN3D/N3D normalization.
 The footer combines video resolution, channel count, source audio sample rate and
 PowerMap parameters; unavailable audio fields are omitted for video-only media.
 

@@ -91,9 +91,22 @@ test('FOA+HL routes stereo output separately from rotation and follows volume, m
     for (const mode of ['binaural', 'stereo']) {
       m.setMode(mode); m.setOrientation({}); m.setNormalization('N3D'); m.setOrder('WXYZ');
       assert.equal(m.headlocked.gain.value, channels === 6 ? .4 : 0);
+      assert.equal(m.mono.gain.value, 0); assert.equal(m.headlockedMono.gain.value, 0);
       m.setMuted(true); assert.equal(m.headlocked.gain.value, 0);
       m.setMuted(false); assert.equal(m.headlocked.gain.value, channels === 6 ? .4 : 0);
     }
+    // Mono: one-channel downmix nodes replace the FOA decode and the head-locked stereo pair.
+    m.setMode('mono');
+    assert.equal(m.mono.gain.value, .4); assert.equal(m.stereo.gain.value, 0); assert.equal(m.output.gain.value, 0);
+    assert.equal(m.headlocked.gain.value, 0); assert.equal(m.headlockedMono.gain.value, channels === 6 ? .4 : 0);
+    for (const node of [m.mono, m.headlockedMono]) {
+      assert.equal(node.channelCount, 1); assert.equal(node.channelCountMode, 'explicit'); assert.equal(node.channelInterpretation, 'speakers');
+      assert.ok(node.connections.some(([target]) => target === m.context.destination));
+      assert.ok(node.connections.some(([target]) => target === m.meterInput));
+    }
+    assert.ok(m.capture.connections.some(([node, output]) => node === m.headlockedMono && output === 1));
+    m.setMode('surround'); assert.equal(m.mode, 'mono', 'Unknown modes are ignored');
+    m.setMode('binaural');
     await m.frame({ type: 'error', channelCount: 2, epoch: m.generation });
     assert.equal(m.headlocked.gain.value, 0);
   }
