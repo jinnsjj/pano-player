@@ -106,6 +106,8 @@ const path = require('node:path');
     assert.ok(await page.evaluate(() => oldPlayer.monitor.disposed && oldPlayer.monitor.video.disposed));
     assert.equal(await frame.evaluate(() => __PANO_PLAYER__.monitor.video.channels), 4);
     assert.equal(await frame.locator('#grid').isChecked(), true);
+    // FOA format settings live in the Audio > FOA disclosure.
+    if (await frame.locator('#foa-menu').isHidden()) await frame.locator('#foa-settings').click();
     await frame.locator('#normalization').selectOption('N3D');
     await frame.locator('#enabled').check();
     await frame.locator('#meter').check();

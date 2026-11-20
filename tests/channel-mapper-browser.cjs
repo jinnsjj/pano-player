@@ -65,6 +65,7 @@ function wav(channels, seconds = 30) {
     near(await measure('hl'), [.2, .4]);
     await frame.waitForFunction(() => mapAlpha.every(value => value === 0));
     await frame.locator('#listening').selectOption('binaural');
+    if (await frame.locator('#foa-menu').isHidden()) await frame.locator('#foa-settings').click();
     await frame.locator('#order').selectOption('WXYZ');
     assert.deepEqual(await frame.locator('#mapper-matrix tbody th').allTextContents(), ['1', '2', '3', '4', '5', '6']);
     await frame.locator('#normalization').selectOption('N3D');
