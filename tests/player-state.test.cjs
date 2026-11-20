@@ -60,6 +60,9 @@ function setup(saved = {}, { audioSources = {}, mediaSession = false, primaryRea
     setEnabled(value) { this.enabled = value; this.reset(); }
     setPowermap(algorithm, sources) { this.mapAlgorithm = algorithm; this.mapSources = sources; this.reset(); }
     setVolume(value) { this.volume = value; } setMode(value) { this.mode = value; }
+    // Layout double: only the six-channel 5.1 choice differs from the player's derived default.
+    setLayout(layout) { this.layoutChoice = layout; return true; }
+    get layout() { return this.video.channels === 6 && this.layoutChoice === '5.1' ? '5.1' : undefined; }
     setMuted(value) { this.muted = value; } dispose() {} getState() { return { ready: false, mode: this.mode, volume: this.volume, muted: this.muted }; }
     setMeterEnabled(enabled) { this.meterEnabled = enabled; }
     getChannelRouting() {
@@ -531,9 +534,12 @@ test('non-FOA channel counts disable FOA controls while retaining Spatial view a
     const s = setup(), video = s.get('video');
     video.channels = channels; video.currentTime = 4; video.paused = false;
     video.fire('loadedmetadata');
-    for (const id of ['enabled', 'opacity', 'order', 'normalization', 'listening']) assert.equal(s.get(id).disabled, true);
-    assert.equal(s.get('listening').value, 'bypass');
-    assert.match(s.get('detail').textContent, /Bypass/);
+    for (const id of ['enabled', 'opacity', 'order', 'normalization', 'foa-settings']) assert.equal(s.get(id).disabled, true);
+    // Mono and stereo are layouts with their own monitor modes; other counts pass through.
+    const layout = { 1: 'mono', 2: 'stereo' }[channels] ?? 'bypass';
+    assert.equal(s.get('channel-layout').value, layout); assert.equal(s.get('channel-layout').disabled, true);
+    assert.equal(s.get('listening').value, layout); assert.equal(s.get('listening').disabled, channels !== 2);
+    assert.match(s.get('detail').textContent, { mono: /Mono/, stereo: /Stereo/, bypass: /Bypass/ }[layout]);
     assert.equal(s.get('enabled').checked, false);
     s.get('view-spatial').fire('click');
     assert.equal(s.state().view.active, true);
@@ -548,13 +554,27 @@ test('six-channel FOA+HL keeps spatial controls and reports its layout across tr
   const s = setup({ enabled: true }), video = s.get('video');
   for (const channels of [6, 2, 4, 6]) {
     video.channels = channels; video.fire('loadedmetadata');
-    for (const id of ['enabled', 'opacity', 'order', 'normalization', 'listening', 'mapAlgorithm']) {
+    for (const id of ['enabled', 'opacity', 'order', 'normalization', 'mapAlgorithm']) {
       assert.equal(s.get(id).disabled, channels === 2);
     }
+    assert.equal(s.get('listening').disabled, false, 'Stereo offers Stereo and Mono');
     assert.equal(s.get('enabled').checked, channels !== 2);
     assert.equal(s.get('detail').textContent.includes('FOA+HL'), channels === 6);
-    assert.equal(s.get('detail').textContent.includes('Bypass'), channels === 2);
+    assert.equal(s.get('channel-layout').value, { 2: 'stereo', 4: 'foa', 6: 'foa-hl' }[channels]);
+    assert.equal(s.get('channel-layout').disabled, channels !== 6, 'Only six channels have a layout choice');
   }
+});
+test('six channels can be monitored as 5.1: FOA controls and binaural are unavailable, preferences kept', () => {
+  const s = setup({ enabled: true, listening: 'binaural' }), video = s.get('video');
+  video.channels = 6; video.fire('loadedmetadata');
+  assert.equal(s.get('channel-layout').disabled, false);
+  s.get('channel-layout').value = '5.1'; s.get('channel-layout').fire('change');
+  for (const id of ['enabled', 'opacity', 'order', 'normalization', 'foa-settings', 'mapAlgorithm']) assert.equal(s.get(id).disabled, true, id);
+  assert.equal(s.get('enabled').checked, false); assert.equal(s.get('listening').value, 'stereo');
+  assert.match(s.get('detail').textContent, /5\.1 · stereo/); assert.doesNotMatch(s.get('detail').textContent, /MUSIC/);
+  assert.equal(s.persisted()?.listening ?? 'binaural', 'binaural', 'The binaural preference survives a 5.1 session');
+  s.get('channel-layout').value = 'foa-hl'; s.get('channel-layout').fire('change');
+  assert.equal(s.get('enabled').checked, true); assert.equal(s.get('listening').value, 'binaural');
 });
 test('grid and PowerMap have independent persisted opacities and toggles', () => {
   const s = setup({ grid: true, gridOpacity: .4, opacity: .8 });
@@ -603,7 +623,7 @@ test('footer combines source dimensions, channels, source sample rate and PowerM
     assert.ok(s.get('detail').textContent.includes(text), text);
   }
   v.channels = 2; v.sampleRate = 48000; v.fire('loadedmetadata');
-  assert.match(s.get('detail').textContent, /2ch · 48 kHz · Bypass/);
+  assert.match(s.get('detail').textContent, /2ch · 48 kHz · Stereo/);
   assert.doesNotMatch(s.get('detail').textContent, /MUSIC/);
   v.channels = 0; v.sampleRate = 0; v.fire('loadedmetadata');
   assert.match(s.get('detail').textContent, /960 × 480 · No audio/);
@@ -740,5 +760,5 @@ test('every settings control persists its change for the next media', () => {
   assert.equal(next.get('enabled').checked, false); assert.equal(next.get('projection').value, 'eac');
   next.get('video').channels = 1; next.get('video').fire('loadedmetadata'); next.get('reset-settings').fire('click');
   assert.deepEqual(JSON.parse(JSON.stringify(next.persisted())), defaults);
-  assert.equal(next.get('listening').value, 'bypass'); assert.equal(next.get('listening').disabled, true);
+  assert.equal(next.get('listening').value, 'mono', 'A mono source can only be monitored in mono'); assert.equal(next.get('listening').disabled, true);
 });

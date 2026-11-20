@@ -73,7 +73,7 @@ const path = require('node:path');
         await page.screenshot({ path: path.join(output, `${expanded ? 'expanded' : 'collapsed'}-${width}.png`) });
       }
     }
-    const gridSettings = frame.locator('#grid-settings'), powerSettings = frame.locator('#powermap-settings');
+    const gridSettings = frame.locator('#grid-settings'), powerSettings = frame.locator('#foa-settings'); // PowerMap lives in the Audio > FOA menu
     const visibility = () => frame.evaluate(() => ['grid', 'enabled', 'annotation-enabled'].map(id => document.getElementById(id).checked));
     const beforeVisibility = await visibility();
     await page.setViewportSize({ width: 1440, height: 1000 });

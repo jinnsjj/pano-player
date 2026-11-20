@@ -2,6 +2,7 @@ import { PowermapService } from './powermap/powermap-service.js';
 import { colourizeMap } from './powermap/powermap-renderer.js';
 import { loadWorklet } from './audio-worklet.js';
 import { copyRouting, createRouting, validRouting } from '../media/channel-routing.js';
+import { layoutsFor, isFoaLayout, effectiveMode, modesFor, surroundToStereo } from '../media/audio-layout.js';
 
 async function loadScriptBlob(url, signal) {
   const response = await fetch(url, { signal });
@@ -32,6 +33,21 @@ export class FoaMonitor {
     this.applyGain();
   }
   report(error) { if (!this.disposed) this.onError(error); }
+  // Effective channel layout: the user's choice when valid for this channel count, else the default.
+  // Unknown counts (before the channel check) keep the FOA assumption of the FOA graph.
+  get layout() {
+    const options = layoutsFor(this.channelCount ?? this.video.channels);
+    if (!options.length) return this.noAudio ? 'none' : 'foa';
+    return options.includes(this.layoutChoice) ? this.layoutChoice : options[0];
+  }
+  getLayouts() { return layoutsFor(this.channelCount ?? this.video.channels); }
+  get activeMode() { return effectiveMode(this.layout, this.mode); }
+  setLayout(layout) {
+    if (!this.getLayouts().includes(layout)) return false;
+    if (this.layout === layout) { this.layoutChoice = layout; return true; }
+    this.layoutChoice = layout; this.reset(); this.resetMeter(); this.applyGain();
+    return true;
+  }
   prepare() {
     if (this.initialized) return this.initialized;
     this.initialized = this.initialize().catch(error => {
@@ -62,7 +78,13 @@ export class FoaMonitor {
         this.applyGain();
         await this.video.attach(this.context, this.fallback);
         if (this.disposed) return;
-        this.source = this.video.node; this.ready = true; this.state = 'bypass'; this.applyGain();
+        this.source = this.video.node;
+        if (this.video.channels === 2) {
+          // Stereo Mono: a one-channel node downmixes (L + R) / 2 and feeds both ears.
+          this.downMono = this.monoNode(); this.source.connect(this.downMono);
+          this.downMono.connect(this.context.destination); this.downMono.connect(this.meterInput);
+        }
+        this.ready = true; this.state = 'bypass'; this.applyGain();
         if (!this.preloading) {
           if (!this.video.paused) await this.context.resume(); else await this.context.suspend();
         }
@@ -96,10 +118,8 @@ export class FoaMonitor {
     this.headlocked.connect(this.context.destination);
     // Mono: one-channel nodes downmix their input; connecting them to the stereo destination
     // feeds the same signal to both ears. FOA mono is the omni W at the stereo decode's centre level.
-    const monoNode = () => { const node = this.context.createGain(); node.gain.value = 0;
-      node.channelCount = 1; node.channelCountMode = 'explicit'; node.channelInterpretation = 'speakers'; return node; };
-    this.mono = monoNode(); this.mono.connect(this.context.destination);
-    this.headlockedMono = monoNode(); this.capture.connect(this.headlockedMono, 1);
+    this.mono = this.monoNode(); this.mono.connect(this.context.destination);
+    this.headlockedMono = this.monoNode(); this.capture.connect(this.headlockedMono, 1);
     this.headlockedMono.connect(this.context.destination);
     for (const node of [this.output, this.fallback, this.stereo, this.headlocked, this.mono, this.headlockedMono]) node.connect(this.meterInput);
     const splitter = this.context.createChannelSplitter(4);
@@ -121,6 +141,8 @@ export class FoaMonitor {
     if (this.video.attach) {
       await this.video.attach(this.context, this.capture);
       this.source = this.video.node;
+      // Six channels can be reinterpreted as 5.1 at any time without rebuilding the graph.
+      if (this.video.channels === 6) this.connectSurroundDownmix(this.source);
     } else {
       this.source = this.context.createMediaElementSource(this.video);
       this.source.connect(this.capture); this.source.connect(this.fallback);
@@ -131,6 +153,27 @@ export class FoaMonitor {
       else await this.context.suspend();
     }
     this.mapLoading = this.initializeMap().catch(error => this.report(error));
+  }
+  monoNode() {
+    const node = this.context.createGain(); node.gain.value = 0;
+    node.channelCount = 1; node.channelCountMode = 'explicit'; node.channelInterpretation = 'speakers';
+    return node;
+  }
+  // 5.1 (SMPTE L R C LFE Ls Rs): ITU Lo/Ro stereo downmix, and mono as (Lo + Ro) / 2.
+  connectSurroundDownmix(source) {
+    const splitter = this.context.createChannelSplitter(6), merger = this.context.createChannelMerger(2);
+    source.connect(splitter);
+    for (const [channel, left, right] of surroundToStereo) {
+      for (const [side, scale] of [left, right].entries()) {
+        if (!scale) continue;
+        const gain = this.context.createGain(); gain.gain.value = scale;
+        splitter.connect(gain, channel); gain.connect(merger, 0, side);
+      }
+    }
+    this.downStereo = this.context.createGain(); this.downStereo.gain.value = 0;
+    merger.connect(this.downStereo); this.downStereo.connect(this.context.destination);
+    this.downMono = this.monoNode(); merger.connect(this.downMono); this.downMono.connect(this.context.destination);
+    for (const node of [this.downStereo, this.downMono]) node.connect(this.meterInput);
   }
   async initializeMap() {
     const url = await loadScriptBlob(this.video.dataset.worker, this.events.signal);
@@ -187,7 +230,7 @@ export class FoaMonitor {
     }
     if (data.type !== 'frame') return;
     this.channelCount = data.channelCount ?? 4; this.ready = true; this.state = 'ready'; this.applyGain();
-    if (!this.enabled || !this.service || this.video.paused || this.video.seeking) return;
+    if (!this.enabled || !isFoaLayout(this.layout) || !this.service || this.video.paused || this.video.seeking) return;
     const generation = this.generation;
     const time = this.video.currentTime;
     const started = performance.now();
@@ -259,12 +302,18 @@ export class FoaMonitor {
   applyGain(ramp = 0) {
     const volume = this.muted ? 0 : this.volume;
     this.video.volume = this.source ? 1 : volume;
-    for (const [node, value] of [[this.fallback, this.bypass || !this.ready ? volume : 0],
-      [this.output, this.ready && this.mode === 'binaural' ? volume : 0],
-      [this.stereo, this.ready && this.mode === 'stereo' ? volume : 0],
-      [this.mono, this.ready && this.mode === 'mono' ? volume : 0],
-      [this.headlocked, this.ready && this.channelCount === 6 && this.mode !== 'mono' ? volume : 0],
-      [this.headlockedMono, this.ready && this.channelCount === 6 && this.mode === 'mono' ? volume : 0]]) {
+    const layout = this.layout, mode = this.activeMode, foa = this.ready && isFoaLayout(layout);
+    // Bypass graphs play the source directly unless a downmix replaces it; the FOA graph's
+    // fallback only carries native media before the channel check.
+    const direct = this.bypass ? !(layout === 'stereo' && mode === 'mono') : !this.ready;
+    for (const [node, value] of [[this.fallback, direct ? volume : 0],
+      [this.output, foa && mode === 'binaural' ? volume : 0],
+      [this.stereo, foa && mode === 'stereo' ? volume : 0],
+      [this.mono, foa && mode === 'mono' ? volume : 0],
+      [this.headlocked, foa && layout === 'foa-hl' && mode !== 'mono' ? volume : 0],
+      [this.headlockedMono, foa && layout === 'foa-hl' && mode === 'mono' ? volume : 0],
+      [this.downStereo, this.ready && layout === '5.1' && mode === 'stereo' ? volume : 0],
+      [this.downMono, this.ready && ['5.1', 'stereo'].includes(layout) && mode === 'mono' ? volume : 0]]) {
       if (!node) continue;
       if (ramp && node.gain.linearRampToValueAtTime) {
         const now = this.context.currentTime;
@@ -281,12 +330,12 @@ export class FoaMonitor {
     if (!preserveVideo) this.video.dispose?.();
     if (this.capture) this.capture.port.onmessage = null;
     if (this.meterNode) this.meterNode.port.onmessage = null;
-    for (const key of ['source', 'capture', 'output', 'fallback', 'stereo', 'mono', 'headlocked', 'headlockedMono', 'meterInput', 'meterNode']) this[key]?.disconnect?.();
+    for (const key of ['source', 'capture', 'output', 'fallback', 'stereo', 'mono', 'headlocked', 'headlockedMono', 'downStereo', 'downMono', 'meterInput', 'meterNode']) this[key]?.disconnect?.();
     this.renderer?.output.disconnect();
     if (!preserveContext) void this.context?.close();
   }
   getState() {
-    return { mode: this.noAudio ? 'none' : this.bypass ? 'bypass' : this.mode, ready: this.ready, state: this.state, channels: this.channelCount,
+    return { mode: this.noAudio ? 'none' : this.activeMode, layout: this.noAudio ? 'none' : this.layout, layouts: this.getLayouts(), modes: modesFor(this.layout), ready: this.ready, state: this.state, channels: this.channelCount,
       normalization: this.normalization, routing: this.getChannelRouting(),
       sampleRate: this.context?.sampleRate, time: this.video.currentTime, generation: this.generation,
       clock: this.noAudio ? 'video' : this.video.attach ? 'consumed-pcm' : 'native-media', contextState: this.context?.state };

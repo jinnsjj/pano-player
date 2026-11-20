@@ -26,6 +26,7 @@
 !docs/annotation.schema.json
 !docs/WEB.md
 !docs/images/*.jpg
+!media/audio-layout.js
 !media/audio-switch.js
 !media/channel-mapper.js
 !media/channel-routing.js

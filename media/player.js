@@ -14,6 +14,7 @@ import { codecInfo } from './codec-info.js';
 import { attachOverlayDisclosure } from './overlay-controls.js';
 import { attachFileDrop } from './file-drop.js';
 import { attachTrackMenu } from './track-menu.js';
+import { layoutLabels, layoutsFor, defaultLayout, isFoaLayout, modesFor, effectiveMode } from './audio-layout.js';
 (() => {
   'use strict';
   const hostApi = acquireVsCodeApi();
@@ -220,6 +221,31 @@ import { attachTrackMenu } from './track-menu.js';
     updateDetail();
     if (mappedAt !== null && Math.abs(video.currentTime - mappedAt) > .28) { clear(); lastMap = null; }
   }
+  // Before metadata the channel count is unknown; like the monitor, assume FOA until then.
+  const currentLayout = () => monitor.layout ?? (video.channels == null ? 'foa' : defaultLayout(video.channels));
+  // Layout, Monitor, FOA and PowerMap controls follow the effective channel layout.
+  function applyLayoutControls() {
+    const noAudio = video.channels === 0, layouts = monitor.getLayouts?.() ?? layoutsFor(video.channels);
+    const layout = noAudio ? 'none' : currentLayout(), foa = isFoaLayout(layout), modes = modesFor(layout);
+    $('channel-layout').replaceChildren(...layouts.map(id => new Option(layoutLabels[id], id)));
+    $('channel-layout').value = layout;
+    $('channel-layout').disabled = layouts.length < 2;
+    $('channel-layout-control').hidden = noAudio;
+    for (const id of ['binaural', 'stereo', 'mono']) {
+      const option = $('listening').querySelector?.(`option[value="${id}"]`);
+      if (option) option.hidden = !modes.includes(id);
+    }
+    $('bypass-option').hidden = layout !== 'bypass';
+    $('no-audio-option').hidden = !noAudio;
+    $('listening').value = noAudio ? 'none' : effectiveMode(layout, preferences.listening);
+    $('listening').disabled = modes.length < 2;
+    for (const id of ['enabled', 'opacity', 'order', 'normalization', 'foa-settings']) $(id).disabled = !foa;
+    $('enabled').checked = foa && preferences.enabled; monitor.enabled = foa && preferences.enabled;
+    if (!foa) { clear(); lastMap = null; }
+    updateMapControls(); foaSummary();
+    $('audio-format').textContent = { mono: 'Mono audio', stereo: 'Stereo audio', '5.1': '5.1 audio' }[layout] ?? video.channels + '-channel audio';
+    $('audio-poster').hidden = hasVideo || foa;
+  }
   function updateDetail() {
     if (processingIssue) return;
     const items = [mediaDetail, ...codecInfo(video)];
@@ -227,9 +253,15 @@ import { attachTrackMenu } from './track-menu.js';
     else {
       if (video.channels) items.push(video.channels + 'ch');
       if (video.sampleRate > 0) items.push((video.sampleRate / 1000) + ' kHz');
-      if (![4, 6].includes(video.channels)) items.push('Bypass');
+      const layout = currentLayout();
+      if (layout === 'bypass') items.push('Bypass');
+      else if (!isFoaLayout(layout)) {
+        // e.g. "Stereo", "Stereo · mono", "5.1 · stereo": the monitor mode is shown when it differs from the layout.
+        const mode = effectiveMode(layout, preferences.listening);
+        items.push(layoutLabels[layout]); if (mode !== layout) items.push(mode);
+      }
       else {
-        if (video.channels === 6) items.push('FOA+HL');
+        if (layout === 'foa-hl') items.push('FOA+HL');
         items.push(monitor.order + ' / ' + monitor.normalization, monitor.ready ? monitor.mode : 'initializing spatial audio');
         items.push('PowerMap' + ($('enabled').checked ? '' : ' off') + ': ' + preferences.mapAlgorithm.toUpperCase());
         if (preferences.mapAlgorithm === 'music') items.push(preferences.mapSources + (preferences.mapSources === 1 ? ' source' : ' sources'));
@@ -278,26 +310,12 @@ import { attachTrackMenu } from './track-menu.js';
     $('audio-track').title = $('audio-track').selectedOptions[0]?.textContent ?? '';
     $('audio-track').disabled = $('audio-open').disabled = !ready;
     trackMenu?.sync();
-    const bypass = video.channels > 0 && ![4, 6].includes(video.channels);
     const noAudio = video.channels === 0;
-    for (const id of ['enabled', 'opacity', 'order', 'normalization', 'listening']) $(id).disabled = bypass || noAudio;
-    $('foa-settings').disabled = bypass || noAudio;
-    updateMapControls();
     $('volume').disabled = $('mute').disabled = noAudio;
     meters.setAvailable(!noAudio);
     mapper.sync();
-    $('bypass-option').hidden = !bypass;
-    $('no-audio-option').hidden = !noAudio;
-    if (bypass || noAudio) {
-      $('listening').value = noAudio ? 'none' : 'bypass'; $('enabled').checked = false;
-      monitor.enabled = false; clear(); lastMap = null;
-    } else {
-      $('listening').value = preferences.listening; $('enabled').checked = preferences.enabled;
-      monitor.enabled = preferences.enabled;
-    }
     hasVideo = video.videoWidth > 0 && video.videoHeight > 0;
-    $('audio-poster').hidden = hasVideo || !bypass;
-    $('audio-format').textContent = video.channels === 1 ? 'Mono audio' : video.channels === 2 ? 'Stereo audio' : video.channels + '-channel audio';
+    applyLayoutControls();
     sourceAspect = hasVideo ? video.videoWidth / video.videoHeight : 2;
     $('projection').disabled = $('layout').disabled = $('rotation').disabled = !hasVideo;
     mediaDetail = hasVideo ? video.videoWidth + ' × ' + video.videoHeight : 'Audio';
@@ -469,7 +487,7 @@ import { attachTrackMenu } from './track-menu.js';
   $('audio-open').addEventListener('click', () => api.postMessage({ type: 'select-audio' }));
   $('enabled').addEventListener('change', () => { monitor.setEnabled($('enabled').checked); lastMap = null; clear(); persist({ enabled: $('enabled').checked }); updateDetail(); });
   function updateMapControls() {
-    $('mapAlgorithm').disabled = ![4, 6].includes(video.channels);
+    $('mapAlgorithm').disabled = !isFoaLayout(currentLayout());
     $('mapSources').disabled = $('mapAlgorithm').disabled || $('mapAlgorithm').value !== 'music';
   }
   for (const id of ['mapAlgorithm', 'mapSources']) $(id).addEventListener('change', () => {
@@ -477,7 +495,7 @@ import { attachTrackMenu } from './track-menu.js';
     monitor.setPowermap(mapAlgorithm, mapSources); lastMap = null; clear();
     persist({ mapAlgorithm, mapSources }); updateMapControls(); updateDetail();
   });
-  const disposeOverlayControls = ['grid', 'powermap', 'foa'].map(id => attachOverlayDisclosure($(id + '-settings'), $(id + '-menu')));
+  const disposeOverlayControls = ['grid', 'foa'].map(id => attachOverlayDisclosure($(id + '-settings'), $(id + '-menu')));
   $('opacity').addEventListener('input', () => { level('opacity'); persist({ opacity: Number($('opacity').value) }); draw(); });
   $('projection').addEventListener('change', () => { persist({ projection: $('projection').value }); void selectProjection(); });
   $('layout').addEventListener('change', () => { persist({ layout: $('layout').value }); void selectProjection(); });
@@ -523,8 +541,14 @@ import { attachTrackMenu } from './track-menu.js';
     monitor.setChannelRouting(createRouting(video.channels));
     persist({ ...defaults }); applyPreferences();
   });
-  function foaSummary() { $('foa-summary').textContent = $('order').value + ' · ' + $('normalization').value; }
-  for (const id of ['order', 'normalization']) $(id).addEventListener('change', foaSummary);
+  function foaSummary() {
+    $('foa-summary').textContent = $('order').value + ' · ' + $('normalization').value + ($('enabled').checked ? ' · PowerMap' : '');
+  }
+  for (const id of ['order', 'normalization', 'enabled']) $(id).addEventListener('change', foaSummary);
+  $('channel-layout').addEventListener('change', () => {
+    if (monitor.setLayout?.($('channel-layout').value) === false) return;
+    lastMap = null; clear(); applyLayoutControls(); updateDetail();
+  });
   $('order').addEventListener('change', () => { monitor.setOrder($('order').value); lastMap = null; clear(); persist({ order: $('order').value }); updateDetail(); mapper.sync(); });
   $('normalization').addEventListener('change', () => {
     monitor.setNormalization($('normalization').value); lastMap = null; clear(); updateClock();

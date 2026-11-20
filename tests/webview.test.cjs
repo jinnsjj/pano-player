@@ -61,9 +61,14 @@ test('review UI keeps direct view tabs, labeled setting groups and accessible tr
   assert.match(html, /id="reset-settings"[^>]*aria-label="Restore default settings"/);
   for (const label of ['Grid opacity', 'PowerMap opacity']) assert.ok(html.includes('aria-label="' + label + '"'));
   const overlaySection = settings.slice(settings.indexOf('id="overlay-options"'), settings.indexOf('id="audio-options"'));
-  assert.equal((overlaySection.match(/class="overlay-control"/g) || []).length, 2);
+  assert.equal((overlaySection.match(/class="overlay-control"/g) || []).length, 1, 'Only Grid has a disclosure in Overlay');
+  assert.doesNotMatch(overlaySection, /id="enabled"|id="powermap-settings"/, 'PowerMap moved to the FOA menu');
   assert.equal((settings.match(/class="overlay-opacity"/g) || []).length, 2);
-  for (const [id, label, input] of [['grid', 'Grid', 'gridOpacity'], ['powermap', 'PowerMap', 'opacity']]) {
+  const foaMenu = settings.slice(settings.indexOf('id="foa-menu"'), settings.indexOf('id="audio-switch-status"'));
+  for (const id of ['order', 'normalization', 'enabled', 'mapAlgorithm', 'mapSources', 'opacity']) assert.ok(foaMenu.includes(`id="${id}"`), id);
+  assert.match(settings, /<select id="channel-layout" aria-label="Channel layout"/);
+  assert.ok(settings.indexOf('id="channel-layout"') < settings.indexOf('id="listening"'), 'Layout precedes Monitor');
+  for (const [id, label, input] of [['grid', 'Grid', 'gridOpacity']]) {
     const button = settings.match(new RegExp(`<button id="${id}-settings"[^>]*>`))[0];
     assert.ok(button.includes(`aria-label="${label} settings"`));
     assert.ok(button.includes('aria-expanded="false"'));

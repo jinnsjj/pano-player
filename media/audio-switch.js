@@ -51,6 +51,8 @@ export class AudioSwitcher {
       next.setMeterEnabled(previous.meterEnabled);
       // The decoder header has already established FOA/FOA+HL channel semantics.
       next.channelCount = session.channels; next.ready = true;
+      // Keep a manual layout (e.g. 5.1 for six channels) when the channel count is unchanged.
+      if (previous.channelCount === session.channels && previous.layoutChoice) next.setLayout?.(previous.layoutChoice);
       next.preloading = false;
       const time = this.video.ended ? 0 : this.video.currentTime;
       if (session.channels) session.alignAudio(time);

@@ -38,15 +38,15 @@ A standalone static web player shares the extension's playback, projection, FOA 
 
 ## See And Hear Sound Directions
 
-**Live PowerMap** estimates sound directions from four-channel FOA audio during playback. Its settings menu offers **PWD / MUSIC**, **1 / 2 sources** for MUSIC, and opacity. Defaults are MUSIC with one source.
+**Live PowerMap** estimates sound directions from FOA audio during playback. It lives in **Audio > FOA**, beside the input format, with a **Show** toggle, **PWD / MUSIC**, **1 / 2 sources** for MUSIC, and opacity. Defaults are MUSIC with one source.
 
-**Binaural monitoring** uses Omnitone to render FOA for headphones. Turning the Perspective camera changes your listening direction. **Stereo Monitor** keeps the mix aligned to the recording axes. **Mono Monitor** plays the omnidirectional W channel identically in both ears, for checking the mix without spatial cues.
+**Binaural monitoring** uses Omnitone to render FOA for headphones. Turning the Perspective camera changes your listening direction. **Stereo Monitor** keeps the mix aligned to the recording axes. **Mono Monitor** plays the same signal in both ears: the omnidirectional W channel for FOA, and a downmix for stereo and 5.1. **Layout** shows how the channels are interpreted, derived from the channel count (1 Mono, 2 Stereo, 4 FOA, 6 FOA+HL by default); Monitor offers only the modes that layout supports.
 
-**FOA+HL** treats six-channel audio as four FOA channels followed by head-locked left/right (channels 5/6). HL is mixed into Binaural and Stereo Monitor (and summed to mono in Mono Monitor) without camera rotation or FOA normalization, follows volume/mute, and is excluded from PowerMap. Six-channel speaker-layout audio such as 5.1 is not supported as surround audio.
+**FOA+HL** treats six-channel audio as four FOA channels followed by head-locked left/right (channels 5/6). HL is mixed into Binaural and Stereo Monitor (and summed to mono in Mono Monitor) without camera rotation or FOA normalization, follows volume/mute, and is excluded from PowerMap. For six-channel speaker audio, choose **Layout > 5.1** (SMPTE order L R C LFE Ls Rs): it plays as an ITU-R BS.775 Lo/Ro stereo downmix or its mono sum, with LFE omitted. Binaural and PowerMap are unavailable for 5.1.
 
 **Audio > Mapper** opens a pre-render channel routing matrix. Select **FOA Solo** to keep channels 1-4 or **HL Solo** to keep channels 5/6 of a six-channel source. Output rows and input columns support channel swaps, duplication, summing and silent outputs. **Direct** restores one-to-one routing; turning **Enabled** off bypasses the mapping without losing it. Changes take effect during playback without seeking or rebuilding the video.
 
-Open **Audio > FOA** to choose **WYZX / WXYZ** channel order and **SN3D / N3D** normalization independently, without reopening the file. The button shows the current format.
+Open **Audio > FOA** to choose **WYZX / WXYZ** channel order and **SN3D / N3D** normalization independently, without reopening the file, and to control PowerMap. The button shows the current format.
 
 > Four channels do not automatically mean FOA. Spatial processing expects first-order Ambisonics, not ordinary quadraphonic speaker audio. PowerMap is for qualitative direction review; the MUSIC source count is an assumption, not automatic detection. It is not a calibrated sound-pressure measurement or source-separation tool.
 

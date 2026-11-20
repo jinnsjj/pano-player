@@ -38,6 +38,7 @@ function wav(channels, seconds = 30) {
     assert.deepEqual(await frame.locator('#mapper-matrix tbody th').allTextContents(), ['1', '2', '3', '4', '5', '6']);
     assert.equal(await frame.locator('[data-output="4"][data-input="4"]').getAttribute('aria-label'), 'Input 5 to output 5');
     await frame.locator('#meter').check();
+    if (await frame.locator('#foa-menu').isHidden()) await frame.locator('#foa-settings').click();
     await frame.locator('#enabled').check();
     await frame.locator('#listening').selectOption('stereo');
     await frame.evaluate(() => {

@@ -18,7 +18,7 @@ test('a preloading audio route neither suspends nor closes the shared live Audio
     async suspend() { suspended++; }, async close() { closed++; } };
   const { m, video } = monitor({}, { context, preloading: true });
   video.paused = true; video.channels = 2; video.metadata = Promise.resolve();
-  video.attach = async () => { video.node = { disconnect() {} }; };
+  video.attach = async () => { video.node = { connect() {}, disconnect() {} }; };
   m.setMuted(true); await m.prepare();
   assert.equal(m.context, context); assert.equal(m.fallback.gain.value, 0);
   assert.equal(suspended, 0);
@@ -33,7 +33,7 @@ test('non-FOA channel counts attach straight to gain without initializing FOA DS
     } });
     video.metadata = Promise.resolve(); video.channels = channels;
     let attached;
-    video.attach = async (context, destination) => { attached = destination; video.node = {}; };
+    video.attach = async (context, destination) => { attached = destination; video.node = { connect() {} }; };
     await m.prepare();
     assert.deepEqual(errors, []);
     const gain = m.fallback;
@@ -42,10 +42,18 @@ test('non-FOA channel counts attach straight to gain without initializing FOA DS
     assert.equal(m.meterInput.channelCount, 2);
     assert.equal(m.meterInput.channelCountMode, 'explicit');
     assert.equal(m.meterNode, undefined, 'A closed overlay must not load the meter worklet');
-    assert.equal(m.getState().mode, 'bypass');
+    // One and two channels are Mono/Stereo layouts; other counts pass through unchanged.
+    assert.equal(m.getState().mode, { 1: 'mono', 2: 'stereo' }[channels] ?? 'bypass');
+    assert.equal(m.getState().layout, { 1: 'mono', 2: 'stereo' }[channels] ?? 'bypass');
     assert.equal(m.getState().channels, channels);
     assert.equal(m.renderer, undefined); assert.equal(m.capture, undefined); assert.equal(m.service, undefined);
     m.setVolume(.4); assert.equal(gain.gain.value, .4);
+    if (channels === 2) {
+      // Stereo Mono replaces the direct route with a one-channel (L + R) / 2 downmix.
+      m.setMode('mono'); assert.equal(gain.gain.value, 0); assert.equal(m.downMono.gain.value, .4);
+      assert.equal(m.downMono.channelCount, 1); assert.ok(m.downMono.connections.includes(m.meterInput));
+      m.setMode('stereo'); assert.equal(m.downMono.gain.value, 0);
+    } else assert.equal(m.downMono, undefined);
     m.setOrientation({ elements: [1, 0, 0, 1] });
     m.setMode('binaural'); m.setOrder('WXYZ'); m.setNormalization('N3D');
     assert.equal(gain.gain.value, .4);
@@ -107,6 +115,24 @@ test('FOA+HL routes stereo output separately from rotation and follows volume, m
     assert.ok(m.capture.connections.some(([node, output]) => node === m.headlockedMono && output === 1));
     m.setMode('surround'); assert.equal(m.mode, 'mono', 'Unknown modes are ignored');
     m.setMode('binaural');
+    if (channels === 6) {
+      // 5.1: ITU Lo/Ro downmix replaces every FOA route; binaural falls back to stereo without
+      // overwriting the preference, and PowerMap stops analysing.
+      assert.equal(m.setLayout('5.1'), true); assert.equal(m.getState().layout, '5.1');
+      assert.equal(m.mode, 'binaural'); assert.equal(m.getState().mode, 'stereo'); assert.deepEqual([...m.getState().modes], ['stereo', 'mono']);
+      assert.equal(m.downStereo.gain.value, .4); assert.equal(m.downMono.gain.value, 0);
+      for (const node of [m.output, m.stereo, m.mono, m.headlocked, m.headlockedMono]) assert.equal(node.gain.value, 0);
+      m.setMode('mono'); assert.equal(m.downMono.gain.value, .4); assert.equal(m.downStereo.gain.value, 0);
+      assert.equal(m.downMono.channelCount, 1);
+      assert.ok(video.node.connections.some(([node]) => node !== m.capture), 'The decoder output also feeds the 5.1 downmix');
+      for (const node of [m.downStereo, m.downMono]) assert.ok(node.connections.some(([target]) => target === m.meterInput));
+      let requested = 0; m.service = { requestMap: async () => { requested++; return {}; }, reset() {} }; m.enabled = true;
+      await m.frame({ type: 'frame', channelCount: 6, channels: [], epoch: m.generation });
+      assert.equal(requested, 0, 'PowerMap is not computed for 5.1');
+      assert.equal(m.setLayout('foa'), false, 'Layouts must match the channel count');
+      m.setLayout('foa-hl'); m.setMode('binaural'); m.service = undefined;
+      assert.equal(m.output.gain.value, .4); assert.equal(m.downStereo.gain.value, 0);
+    } else assert.equal(m.downStereo, undefined, 'Four channels have no surround downmix');
     await m.frame({ type: 'error', channelCount: 2, epoch: m.generation });
     assert.equal(m.headlocked.gain.value, 0);
   }

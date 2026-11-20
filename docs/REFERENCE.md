@@ -38,7 +38,10 @@ To use PanoPlayer by default for MP4 and WebM, add these associations to your se
 - Mono/stereo audio passes through unchanged apart from optional channel mapping, volume and mute. Panorama and Perspective remain available; FOA processing is disabled.
 - Videos without audio use a video clock and support both views, seeking and replay without initializing audio decoders or DSP.
 - Four-channel input must be first-order Ambisonics, not quadraphonic speaker audio. Select WYZX (ACN) or WXYZ, and SN3D or N3D. Defaults are WYZX/SN3D; FuMa is unsupported.
-- Binaural monitoring follows the camera direction. Stereo Monitor stays aligned to the recording axes. Mono Monitor plays 0.5 x W in both ears (the stereo decode's level for a centred source); FOA+HL head-locked channels are summed to mono. WAV and FLAC can display a standalone PowerMap.
+- Layout is derived from the channel count: 1 Mono, 2 Stereo, 4 FOA, 6 FOA+HL (default) or 5.1, other counts Bypass. Only six channels offer a choice; it is session-local and kept across same-count audio sources.
+- Monitor offers the modes the layout supports: FOA/FOA+HL Binaural, Stereo and Mono; Stereo and 5.1 Stereo and Mono; Mono sources Mono. An unavailable saved mode falls back (Binaural to Stereo) without overwriting the preference.
+- Binaural monitoring follows the camera direction. Stereo Monitor stays aligned to the recording axes. Mono Monitor plays 0.5 x W in both ears for FOA (the stereo decode's level for a centred source), with FOA+HL head-locked channels summed to mono; stereo sources play (L + R) / 2.
+- 5.1 uses SMPTE order (L R C LFE Ls Rs). Stereo is the ITU-R BS.775 Lo/Ro downmix (Lo = L + 0.707 C + 0.707 Ls, Ro = R + 0.707 C + 0.707 Rs, unnormalized, LFE omitted); Mono is (Lo + Ro) / 2. PowerMap and FOA settings are disabled for 5.1. WAV and FLAC can display a standalone PowerMap.
 - Six channels are interpreted as **FOA+HL**: channels 1-4 are FOA; channels 5/6 are head-locked L/R, mixed unchanged into both listening modes before volume/mute. Camera rotation, channel-order selection, normalization and PowerMap affect only FOA. The meter measures the combined output. Ordinary 5.1 speaker-layout audio is not supported as surround audio.
 - **Audio > Track** is one source-and-track menu showing filename, track name, language, channel count and codec. The folder button adds a host-selected WAV, FLAC, MP4, WebM, MOV or MKV audio source. Choose an original-file entry to restore its audio. Sources and selection are session-local, not saved preferences. The primary decodable track is selected initially. Channel counts other than four or six use Bypass; playback is limited to 32 channels by Web Audio, with output mapping determined by the browser and device.
 - Switching prebuffers a silent audio-only decoder on the live AudioContext while the original picture and audio keep playing. Handoff trims the buffered PCM prefix to the current playback time, ramps gains over 10 ms, replaces the envelope and resets meter/PowerMap history. It does not reopen the video decoder, seek the video or clear the picture. Pausing/seeking during preparation is honored; a newer selection cancels stale work, and failures/timeouts retain the current route. This is not a sample-exact ABX switching guarantee.
@@ -136,7 +139,7 @@ The Panorama/Perspective tabs and Reset view
 button sit in the transport bar. View tabs use compact icons with hover labels and
 keyboard navigation. Grid and PowerMap each form a bordered control group. Controls
 follow VS Code theme colors, with dark and light fallbacks.
-Audio > FOA selects WYZX/WXYZ channel order and SN3D/N3D normalization.
+Audio > FOA selects WYZX/WXYZ channel order and SN3D/N3D normalization, and holds the PowerMap Show toggle, algorithm, MUSIC source count and opacity.
 The footer combines video resolution, channel count, source audio sample rate and
 PowerMap parameters; unavailable audio fields are omitted for video-only media.
 
