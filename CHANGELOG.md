@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.50 - 2026-12-08
+
+### Added
+
+- Add Mono monitoring and let six-channel sources switch between FOA+HL and 5.1. Monitor modes follow the selected layout; 5.1 stereo and mono downmixes omit LFE.
+
+### Improved
+
+- Group output layout and mode, channel routing, FOA input format, and PowerMap under Audio > Monitor.
+- Expand Track into a one-row-per-track list and compact the channel mapper. Keep floating panels translucent and show the selected loop range below the playback clock without narrowing the timeline.
+- Unify control sizing and colors across the extension and web player, align the version with the title, and refresh the README screenshots.
+
 ## 0.4.49 - 2026-11-18
 
 ### Added

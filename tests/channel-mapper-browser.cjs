@@ -32,6 +32,7 @@ function wav(channels, seconds = 30) {
     await page.locator('#file-input').setInputFiles({ name: 'FOA-HL-test.wav', mimeType: 'audio/wav', buffer: wav(6) });
     await page.waitForFunction(() => document.querySelector('iframe')?.contentWindow.__PANO_PLAYER__?.getState().ready);
     let frame = page.frames().find(item => item.url().endsWith('/player.html'));
+    await frame.locator('#monitor-settings').click();
     await frame.locator('#mapper-open').click();
     assert.equal(await frame.locator('#mapper-matrix input').count(), 36);
     assert.deepEqual(await frame.locator('#mapper-matrix thead th').allTextContents(), ['Out \\ In', '1', '2', '3', '4', '5', '6']);
@@ -115,6 +116,7 @@ function wav(channels, seconds = 30) {
     frame = page.frames().find(item => item.url().endsWith('/player.html'));
     await frame.locator('#audio-file').setInputFiles({ name: 'FOA-HL-test.wav', mimeType: 'audio/wav', buffer: wav(6) });
     await frame.waitForFunction(() => !__PANO_PLAYER__.getState().switchingTrack && __PANO_PLAYER__.getState().listening.channels === 6);
+    if (await frame.locator('#monitor-menu').isHidden()) await frame.locator('#monitor-settings').click();
     await frame.locator('#mapper-open').click();
     await frame.locator('#meter').uncheck();
     await frame.locator('#view-spatial').click();
@@ -174,6 +176,7 @@ function wav(channels, seconds = 30) {
     await page.locator('#view-spatial').click();
     await page.waitForFunction(() => __PANO_PLAYER__.view?.active);
     await page.locator('#overview').uncheck();
+    await page.locator('#monitor-settings').click();
     await page.locator('#mapper-open').click();
     await page.locator('#mapper-preset').selectOption('hl');
     for (const width of [1280, 390, 320]) {

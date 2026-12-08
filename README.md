@@ -40,13 +40,17 @@ A standalone static web player shares the extension's playback, projection, FOA 
 
 **Live PowerMap** estimates sound directions from FOA audio during playback. It lives in **Audio > Monitor**, beside the input format, with a **Show** toggle, **PWD / MUSIC**, **1 / 2 sources** for MUSIC, and opacity. Defaults are MUSIC with one source.
 
-**Binaural monitoring** uses Omnitone to render FOA for headphones. Turning the Perspective camera changes your listening direction. **Stereo Monitor** keeps the mix aligned to the recording axes. **Mono Monitor** plays the same signal in both ears: the omnidirectional W channel for FOA, and a downmix for stereo and 5.1. The **Monitor** button in the Audio row opens one menu with the layout, the monitor mode, the FOA input format and PowerMap; the button summarises them (for example *FOA+HL · Binaural · PowerMap*). **Layout** shows how the channels are interpreted, derived from the channel count (1 Mono, 2 Stereo, 4 FOA, 6 FOA+HL by default); Monitor offers only the modes that layout supports.
+**Binaural monitoring** uses Omnitone to render FOA for headphones. Turning the Perspective camera changes your listening direction. **Stereo Monitor** keeps the FOA mix aligned to the recording axes. **Mono Monitor** plays the same signal in both ears: the omnidirectional W component for FOA, and a downmix for stereo and 5.1. Open **Audio > Monitor** for output layout and mode, channel routing, FOA input format and PowerMap. The button summarises the active layout, mode and PowerMap state (for example *FOA+HL · Binaural · PowerMap*). **Layout** is derived from the channel count (1 Mono, 2 Stereo, 4 FOA, 6 FOA+HL by default); Monitor offers only the modes that layout supports.
+
+![PanoPlayer with Audio Monitor expanded, showing FOA+HL output, channel routing, FOA input and live PowerMap settings](docs/images/monitor.jpg)
+
+*The Monitor menu on a panoramic video with six-channel synthetic spatial audio.*
 
 **FOA+HL** treats six-channel audio as four FOA channels followed by head-locked left/right (channels 5/6). HL is mixed into Binaural and Stereo Monitor (and summed to mono in Mono Monitor) without camera rotation or FOA normalization, follows volume/mute, and is excluded from PowerMap. For six-channel speaker audio, choose **Monitor > Layout > 5.1** (SMPTE order L R C LFE Ls Rs): it plays as an ITU-R BS.775 Lo/Ro stereo downmix or its mono sum, with LFE omitted. Binaural and PowerMap are unavailable for 5.1.
 
 **Audio > Monitor > Mapper** opens a pre-render channel routing matrix. Select **FOA Solo** to keep channels 1-4 or **HL Solo** to keep channels 5/6 of a six-channel source. Output rows and input columns support channel swaps, duplication, summing and silent outputs. **Direct** restores one-to-one routing; turning **Enabled** off bypasses the mapping without losing it. Changes take effect during playback without seeking or rebuilding the video.
 
-Open **Audio > Monitor** to choose **WYZX / WXYZ** channel order and **SN3D / N3D** normalization independently, without reopening the file, and to control PowerMap. The button shows the current format.
+In **Monitor > FOA input**, choose **WYZX / WXYZ** channel order and **SN3D / N3D** normalization independently, without reopening the file.
 
 > Four channels do not automatically mean FOA. Spatial processing expects first-order Ambisonics, not ordinary quadraphonic speaker audio. PowerMap is for qualitative direction review; the MUSIC source count is an assumption, not automatic detection. It is not a calibrated sound-pressure measurement or source-separation tool.
 
@@ -103,9 +107,9 @@ Play FOA WAV and FLAC files with a standalone full-sphere PowerMap, channel-orde
 
 ![PanoPlayer playing four-channel WAV with a standalone PowerMap and spatial audio controls](docs/images/wav.jpg)
 
-*A live direction map from four-channel WAV. Mono and stereo audio automatically use Bypass, without FOA analysis or binaural rendering.*
+*A live direction map from a four-channel WAV. Mono and stereo audio do not use FOA analysis or binaural rendering.*
 
-Mono and stereo video retain Panorama and Perspective viewing. Audio passes through with its decoded channels preserved, with volume and mute controls.
+Mono and stereo video retain Panorama and Perspective viewing. Audio supports volume and mute, and stereo sources can also be monitored in mono.
 
 Videos without an audio track also play in both views, with seeking and replay. Audio and PowerMap controls are disabled without changing your saved audio preferences.
 
@@ -125,7 +129,7 @@ are not supported.
 - **Bundled decoding** needs no user-installed FFmpeg, FFprobe, Python, server, or port forwarding. An optional macOS host FFmpeg installation enables system-assisted HEVC playback described below.
 - **Source files stay unchanged**, and media is not uploaded to third-party processing services.
 
-**Audio > Track** combines source filenames and their tracks in one menu, including track names, languages, channel counts and codecs. The folder button adds audio from another WAV, FLAC, MP4, WebM, MOV or MKV file; choose an entry from the original file to switch back. Four-channel FOA and six-channel FOA+HL tracks use spatial processing, and other channel counts use Bypass. Sources and track choices last only for the current session.
+**Audio > Track** expands a list with one row per source track, including names, languages, channel counts and codecs where available. The folder button adds audio from another WAV, FLAC, MP4, WebM, MOV or MKV file; choose an entry from the original file to switch back. Mono, Stereo, FOA, FOA+HL and 5.1 use their available Monitor modes; unrecognized channel counts use Bypass. Sources and track choices last only for the current session.
 
 Switching prepares the new audio in the background while the current audio and video continue playing. The replacement takes over at the current time with a short gain transition, without restarting the video decoder or clearing the picture. Paused playback stays paused; a failed load leaves the current audio intact. External audio shares time zero with the video, without automatic content alignment or a manual offset. Playback uses the shorter of the original media and selected audio durations.
 

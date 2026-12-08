@@ -1,6 +1,6 @@
 # PanoPlayer Validation
 
-Source version: 0.4.49. Updated 2026-11-18.
+Source version: 0.4.50. Updated 2026-12-08.
 
 ## Naming
 
@@ -31,6 +31,11 @@ bundled; a separate check verifies that the packaged README links each
 `codec-sources-v1` release asset with a SHA-256 hash matching the repository copy.
 
 ## Acceptance Boundary
+
+Version 0.4.50: Chrome covered Web playback, live PowerMap, channel mapping,
+FOA+HL/5.1 and Stereo/Mono switching, and settings scroll on desktop and narrow
+viewports. The extension UI ran in the local browser test host, not an installed
+VS Code or Remote-SSH session.
 
 Version 0.4.49: 337 automated checks passed, three optional fixture tests skipped;
 the web build's seven checks and the actual VSIX archive check passed. The version
@@ -225,11 +230,10 @@ the PowerMap/Audio parameters while retaining Auto, preferences and reset. This 
 layout rollback is covered by markup tests, without another browser size sweep.
 Local/remote host unit tests cover persisted settings injection
 into new editors; the packaged extension was not reinstalled in desktop or Cloud IDE.
-Runtime screenshots in `docs/images/` were refreshed at 1920 x 1080 on 2026-09-21
-in the local browser test host using the current 0.4.17 UI, rather than upscaling
-earlier captures. Only the supplied person-free projection references and the WAV
-PowerMap are used in the screenshots. The ERP/EAC reference images were
-encoded as temporary silent H.264 clips and rendered through the actual player,
-with matching projection selection and a forward-facing Perspective camera.
-The source images are examples, not player screenshots or evidence of JPEG support.
+Runtime screenshots in `docs/images/` were recaptured at 1440 x 900 on 2026-12-08
+using the 0.4.50 player in the local browser test host. The original ERP/EAC
+reference images remain unchanged; temporary H.264 clips rendered through the
+player show their matching projections. The PowerMap and expanded Monitor menu
+use synthetic four-channel FOA and six-channel FOA+HL audio, respectively. The
+source images are examples, not screenshots or evidence of JPEG playback.
 Earlier test records remain in Git history rather than this current-release summary.

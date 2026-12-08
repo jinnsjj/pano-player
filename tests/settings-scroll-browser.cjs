@@ -43,6 +43,7 @@ const { spawn } = require('node:child_process');
       await frame.waitForFunction(() => __PANO_PLAYER__.view?.active);
       await frame.locator('#overview').uncheck();
       await frame.locator('#meter').uncheck();
+      await frame.locator('#monitor-settings').click();
       await frame.locator('#mapper-open').click();
       for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 500 },
         { width: 390, height: 844 }, { width: 320, height: 568 }]) {
@@ -84,7 +85,6 @@ const { spawn } = require('node:child_process');
         assert.equal(maximized.rootOverflow, false);
         await frame.locator('#viewport-resize').dblclick();
         await page.waitForTimeout(150);
-        await frame.locator('#powermap-settings summary').click();
         await frame.locator('#opacity').focus();
         await frame.locator('#opacity').scrollIntoViewIfNeeded();
         const menuControl = await frame.locator('#opacity').boundingBox();
@@ -92,6 +92,8 @@ const { spawn } = require('node:child_process');
         assert.ok(menuControl.y >= region.y - 1 && menuControl.y + menuControl.height <= region.y + region.height + 1,
           `Settings menu remains reachable: ${JSON.stringify({ surface, size, menuControl, region })}`);
         await frame.locator('#opacity').press('Escape');
+        assert.ok(await frame.locator('#monitor-menu').isHidden());
+        await frame.locator('#monitor-settings').click();
         checks.push({ surface, ...size, settingsHeight: before.settings.height, scrollTop: after.top });
       }
       await page.setViewportSize({ width: 1280, height: 700 });

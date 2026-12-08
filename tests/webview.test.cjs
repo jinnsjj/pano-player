@@ -68,7 +68,7 @@ test('review UI keeps direct view tabs, labeled setting groups and accessible tr
   for (const label of ['Grid opacity', 'PowerMap opacity']) assert.ok(html.includes('aria-label="' + label + '"'));
   const overlaySection = settings.slice(settings.indexOf('id="overlay-options"'), settings.indexOf('id="audio-options"'));
   assert.equal((overlaySection.match(/class="overlay-control"/g) || []).length, 1, 'Only Grid has a disclosure in Overlay');
-  assert.doesNotMatch(overlaySection, /id="enabled"|id="powermap-settings"/, 'PowerMap moved to the FOA menu');
+  assert.doesNotMatch(overlaySection, /id="enabled"|id="powermap-menu"/, 'PowerMap moved to the Monitor menu');
   assert.equal((settings.match(/class="overlay-opacity"/g) || []).length, 2);
   assert.match(settings, /<select id="channel-layout" aria-label="Channel layout"/);
   assert.ok(settings.indexOf('id="channel-layout"') < settings.indexOf('id="listening"'), 'Layout precedes the monitor mode');
@@ -229,7 +229,7 @@ test('feature overview packages with GitHub HTTPS image rewriting', () => {
   assert.doesNotMatch(source, /\p{Script=Han}/u);
   assert.doesNotMatch(source, /data:image\//);
   assert.doesNotMatch(source, /作者：|Junjie Shi|Junjie SHI/);
-  for (const name of ['panorama', 'spatial', 'wav', 'sample-erp', 'sample-eac', 'erp-perspective', 'eac-perspective']) {
+  for (const name of ['panorama', 'spatial', 'monitor', 'wav', 'sample-erp', 'sample-eac', 'erp-perspective', 'eac-perspective']) {
     const file = `docs/images/${name}.jpg`;
     assert.ok(source.includes(`(${file})`));
     const image = fs.readFileSync(path.join(__dirname, '..', file));

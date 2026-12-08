@@ -22,7 +22,7 @@ const host = ['extension', 'webview', 'host-file', 'video-proxy', 'dropped-json'
   .map(name => `src/${name}.cjs`);
 const docs = ['REFERENCE.md', 'PLUGINS.md', 'ANNOTATIONS.md', 'annotation.schema.json', 'MEDIA-JSON.md', 'WEB.md']
   .map(name => `docs/${name}`);
-const images = ['panorama', 'spatial', 'wav', 'sample-erp', 'sample-eac', 'erp-perspective', 'eac-perspective']
+const images = ['panorama', 'spatial', 'monitor', 'wav', 'sample-erp', 'sample-eac', 'erp-perspective', 'eac-perspective']
   .map(name => `docs/images/${name}.jpg`);
 const media = require('../public-assets.cjs').media.map(name => `media/${name}`);
 const artifact = process.env.PANO_PLAYER_VSIX;
