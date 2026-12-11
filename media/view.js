@@ -153,6 +153,15 @@ class FoaView {
     this.gpu.render(this.scene, this.camera);
     this.drawThumbnail();
   }
+  // Re-render one frame at a higher pixel ratio for image export; call the returned function
+  // (after reading the canvas, in the same task) to restore on-screen rendering.
+  renderForCapture(longestSide = 2048, maxSide = 4096) {
+    const ratio = this.gpu.getPixelRatio(), width = this.host.clientWidth, height = this.host.clientHeight;
+    const longest = Math.max(width, height, 1);
+    const target = Math.min(4, maxSide / longest, Math.max(ratio, longestSide / longest));
+    this.gpu.setPixelRatio(target); this.width = this.height = undefined; this.render();
+    return () => { this.gpu.setPixelRatio(ratio); this.width = this.height = undefined; this.render(); };
+  }
   drawThumbnail() {
     if (!this.overviewEnabled) return;
     const key = [this.yaw, this.pitch, this.camera.fov, this.camera.aspect].join(',');

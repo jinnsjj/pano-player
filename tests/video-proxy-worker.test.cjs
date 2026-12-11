@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(require.resolve('../src/stream-worker.js'), 'utf8').replace(/^import .*;\n/gm, '');
+const source = fs.readFileSync(require.resolve('../src/stream-worker.js'), 'utf8').replace(/^import .*;\r?\n/gm, '');
 const settle = () => new Promise(setImmediate);
 
 function worker(options = {}) {
@@ -114,7 +114,9 @@ test('live AVC preserves original HEVC metadata and six-channel PCM without aski
   assert.equal(url.searchParams.get('height'), '4096'); assert.equal(request.init.signal.aborted, false);
   const nativeInput = w.inputs.find(input => input.native), sink = w.videoSinks[0];
   assert.equal(nativeInput.source.options.maxCacheSize, 8 * 1024 * 1024);
-  assert.equal(sink.options.hardwareAcceleration, 'prefer-hardware'); assert.equal(sink.options.optimizeForLatency, true);
+  assert.equal(sink.options.hardwareAcceleration, 'prefer-hardware');
+  // optimizeForLatency makes Chromium's D3D11 decoder stall compositing on large live frames.
+  assert.equal(sink.options.optimizeForLatency, undefined);
   await w.pull('video'); await w.pull('audio');
   assert.equal(w.videoStarts[0].track, nativeInput.track); assert.equal(w.videoStarts[0].time, 7);
   assert.equal(w.audioStarts[0].track, w.tracks[1]); assert.equal(w.audioStarts[0].time, 6.88);
@@ -163,8 +165,19 @@ test('failed system initialization and unsupported AVC fall back without changin
   }
 });
 
-test('Main 10 and HDR preserve source precision instead of starting an eight-bit AVC stream', async () => {
-  for (const videoConfig of [{ codec: 'hvc1.2.4.L153.B0' }, { codec: 'hev1.2.4.H183.90' },
+test('SDR Main 10 uses the live bridge and tells the host to convert from ten-bit frames', async () => {
+  for (const codec of ['hvc1.2.4.L153.B0', 'hev1.2.4.H183.90']) {
+    const w = worker({ videoConfig: { codec, colorSpace: { transfer: 'bt709' } } }); await w.open();
+    assert.equal(w.requests.length, 1);
+    assert.equal(new URL(w.requests[0].url).searchParams.get('depth'), '10');
+    assert.equal(w.metadata().videoLive, true); assert.equal(w.metadata().videoCodecString, codec);
+  }
+  const main = worker(); await main.open();
+  assert.equal(new URL(main.requests[0].url).searchParams.get('depth'), null);
+});
+
+test('HDR preserves source precision instead of starting an eight-bit AVC stream', async () => {
+  for (const videoConfig of [{ codec: 'hev1.2.4.H183.90', colorSpace: { transfer: 'smpte2084' } },
     { colorSpace: { transfer: 'smpte2084' } }, { colorSpace: { transfer: 'arib-std-b67' } },
     { colorSpace: { transfer: 'pq' } }, { colorSpace: { transfer: 'hlg' } }]) {
     const w = worker({ videoConfig }); await w.open();

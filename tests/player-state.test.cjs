@@ -34,7 +34,7 @@ function setup(saved = {}, { audioSources = {}, mediaSession = false, primaryRea
     });
     return elements.get(id);
   };
-  get('copy-time').disabled = true; get('copy-time').hidden = !hostMedia;
+  get('copy-time').disabled = true; get('copy-time').hidden = !hostMedia; get('copy-frame').disabled = true;
   const window = { innerWidth: 1280, innerHeight: 800, addEventListener(type, fn) { listeners[type] = fn; } };
   window.StreamPlayer = class {
     constructor(element, options) {
@@ -182,6 +182,21 @@ test('copy is unavailable before readiness, on media errors and for the browser 
   const s = setup(); s.get('video').error = new Error('Decode failed'); s.get('video').fire('error');
   assert.equal(s.get('copy-time').disabled, true); s.get('copy-time').fire('click');
   assert.equal(s.messages.some(message => message.type === 'copy-media-time'), false); s.dispose();
+});
+test('copy image waits for readiness, reports capture failures and re-enables without touching playback', async () => {
+  const pending = setup({}, { primaryReady: false });
+  assert.equal(pending.get('copy-frame').disabled, true); pending.dispose();
+  const s = setup(), video = s.get('video'), button = s.get('copy-frame');
+  video.currentTime = 2; video.paused = false;
+  assert.equal(button.disabled, false);
+  // The fake stage has no canvases, so the capture fails and must say so.
+  button.fire('click');
+  await new Promise(setImmediate);
+  assert.match(s.get('copy-status').textContent, /Image copy failed/);
+  assert.equal(button.disabled, false); assert.equal(video.currentTime, 2); assert.equal(video.paused, false);
+  assert.equal(s.persisted(), undefined);
+  video.error = new Error('Decode failed'); video.fire('error');
+  assert.equal(button.disabled, true); s.dispose();
 });
 test('center marker toggles, persists across views and resets without changing playback', () => {
   const s = setup(), video = s.get('video');

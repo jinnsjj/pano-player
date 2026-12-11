@@ -14,6 +14,7 @@ import { codecInfo } from './codec-info.js';
 import { attachOverlayDisclosure } from './overlay-controls.js';
 import { attachFileDrop } from './file-drop.js';
 import { attachTrackMenu } from './track-menu.js';
+import { copyStageImage } from './frame-capture.js';
 import { layoutLabels, layoutsFor, defaultLayout, isFoaLayout, modesFor, effectiveMode } from './audio-layout.js';
 (() => {
   'use strict';
@@ -47,7 +48,7 @@ import { layoutLabels, layoutsFor, defaultLayout, isFoaLayout, modesFor, effecti
   let audioSource = 'primary', switchRequest = 0, trackMenu;
   let sessionReceived = false, pluginsReady;
   const mediaSession = crypto.randomUUID();
-  let copyRequest = 0, copyTimer;
+  let copyRequest = 0, copyTimer, copyingFrame = false;
   const audioProbes = new Set();
   const mapper = new ChannelMapper(() => monitor, () => { lastMap = null; clear(); });
   const audioSwitcher = new AudioSwitcher(video, api, {
@@ -200,6 +201,7 @@ import { layoutLabels, layoutsFor, defaultLayout, isFoaLayout, modesFor, effecti
     $('seek').max = Number.isFinite(video.duration) ? video.duration : 0;
     $('seek').disabled = !Number.isFinite(video.duration) || video.duration <= 0;
     $('copy-time').disabled = !ready || !!video.error || $('seek').disabled || !!copyTimer;
+    $('copy-frame').disabled = !ready || !!video.error || copyingFrame;
   }
   function copyStatus(message) {
     $('copy-status').textContent = message; $('copy-status').hidden = false;
@@ -215,6 +217,18 @@ import { layoutLabels, layoutsFor, defaultLayout, isFoaLayout, modesFor, effecti
     }, 10000);
     transport(); copyStatus('Copying path and time...');
     api.postMessage({ type: 'copy-media-time', session: mediaSession, id, playback });
+  });
+  // Copies the stage exactly as shown: video (or Perspective) plus PowerMap, grid, plugin layers and Center.
+  $('copy-frame').addEventListener('click', async () => {
+    if (disposed || $('copy-frame').disabled) return;
+    copyingFrame = true; transport(); copyStatus('Copying image...');
+    try {
+      const { width, height } = await copyStageImage($('stage'), { view, spatial: viewMode === 'spatial' });
+      if (!disposed) copyStatus(`Copied ${width} × ${height} image at ${format(video.currentTime)} to clipboard.`);
+    } catch (error) {
+      if (!disposed) copyStatus(/not focused/i.test(error?.message) ? 'Image copy needs the player to have focus. Click the player and try again.'
+        : 'Image copy failed: ' + (error?.message || error));
+    } finally { copyingFrame = false; if (!disposed) transport(); }
   });
   function updateClock() {
     transport();

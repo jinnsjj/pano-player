@@ -36,6 +36,7 @@
 !media/envelope.js
 !media/file-drop.js
 !media/floating-overlay.js
+!media/frame-capture.js
 !media/foa-capture-processor.js
 !media/icon.png
 !media/level-meter-processor.js

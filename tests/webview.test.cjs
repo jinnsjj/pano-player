@@ -160,6 +160,15 @@ test('copy path and time is an icon control beside looping, shown only for host-
   assert.ok(html.indexOf('id="copy-time"') < html.indexOf('class="volume-controls"'));
   assert.match(html, /id="copy-status" role="status" hidden/);
 });
+test('copy image is an icon control after copy path and time, available for every media host', () => {
+  for (const options of [{ title: 'video.mp4', hostMedia: true }, { title: 'audio.wav', hostMedia: false }]) {
+    const html = renderHtml(options), button = html.match(/<button id="copy-frame"[^>]*>.*?<\/button>/)[0];
+    assert.match(button, /title="Copy displayed image with overlays" aria-label="Copy displayed image with overlays" disabled>/);
+    assert.match(button, /data-lucide="camera"/); assert.doesNotMatch(button, / hidden>/);
+    assert.ok(html.indexOf('id="copy-time"') < html.indexOf('id="copy-frame"'));
+    assert.ok(html.indexOf('id="copy-frame"') < html.indexOf('class="volume-controls"'));
+  }
+});
 test('both player hosts expose only generic optional plugin slots', () => {
   const html = renderHtml({ title: 'plugins.mp4' });
   assert.match(html, /id="plugin-panels"/);

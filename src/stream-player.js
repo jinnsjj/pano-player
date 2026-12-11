@@ -16,7 +16,7 @@ export class StreamPlayer extends EventTarget {
     this.videoWidth = 0; this.videoHeight = 0; this.frames = 0; this.dropped = 0;
     this.previewFrame = true;
     // Decoded frames waiting for presentation, oldest first. A short queue absorbs decoder jitter.
-    this.frameQueue = []; this.videoPending = 0; this.frameDepth = 1;
+    this.frameQueue = []; this.videoPending = 0; this.frameDepth = 1; this.frameInterval = 1 / 30;
     this.abort = new AbortController();
     const fetchHost = api && this.dataset.host === '1' ? createHostFetch(api, this.dataset.source, this.abort.signal) : fetch;
     this.fetchResource = (url, init = {}) => {
@@ -24,7 +24,8 @@ export class StreamPlayer extends EventTarget {
         const request = new URL(url);
         if (request.pathname !== 'video') throw new Error('Invalid system video resource.');
         return fetchVideoStream(api, Number(request.searchParams.get('time')),
-          { codedWidth: Number(request.searchParams.get('width')), codedHeight: Number(request.searchParams.get('height')) },
+          { codedWidth: Number(request.searchParams.get('width')), codedHeight: Number(request.searchParams.get('height')),
+            highBitDepth: request.searchParams.get('depth') === '10' },
           init.signal || this.abort.signal);
       }
       return fetchHost(url, init);
@@ -107,7 +108,8 @@ export class StreamPlayer extends EventTarget {
       this.videoDecoder = data.videoDecoder;
       this.videoLive = Boolean(data.videoLive);
       // WASM frames are large CPU copies and decoding is the bottleneck; hardware frames are cheap to hold.
-      this.frameDepth = data.videoDecoder === 'FFmpeg/WASM' ? 1 : 3;
+      // A live bridge delivers pictures in bursts (host reads, keyframes), so it keeps a deeper queue.
+      this.frameDepth = data.videoDecoder === 'FFmpeg/WASM' ? 1 : data.videoLive ? 8 : 3;
       this.videoWidth = data.width; this.videoHeight = data.height;
       this.element.width = Math.max(1, data.renderWidth || data.width); this.element.height = Math.max(1, data.renderHeight || data.height);
       this.codec = data.codec; this.readyState = 1; this.metadataReady(); this.emit('loadedmetadata');
@@ -124,7 +126,10 @@ export class StreamPlayer extends EventTarget {
       }
       this.refill();
     } else if (data.type === 'video') {
-      this.videoPending = Math.max(0, this.videoPending - 1); this.frameQueue.push(data);
+      this.videoPending = Math.max(0, this.videoPending - 1);
+      const spacing = data.time - this.lastFrameTime;
+      if (spacing > .001 && spacing < .5) this.frameInterval = spacing;
+      this.lastFrameTime = data.time; this.frameQueue.push(data);
       this.render(); this.requestVideo();
     } else if (data.type === 'video-end') {
       this.videoPending = Math.max(0, this.videoPending - 1); this.videoEnded = true; this.updateVideoBuffering();
@@ -146,7 +151,7 @@ export class StreamPlayer extends EventTarget {
     this.node.onprocessorerror = () => this.fail(new Error('PCM playback processor failed.'));
     this.node.port.onmessage = ({ data }) => {
       if (data.epoch !== this.epoch) return;
-      if (data.type === 'time') { this.time = data.frame / this.sampleRate; this.emit('timeupdate'); this.refill(); }
+      if (data.type === 'time') { this.time = data.frame / this.sampleRate; this.timeAt = performance.now(); this.emit('timeupdate'); this.refill(); }
       if (data.type === 'need-data') this.refill();
       if (data.type === 'waiting') this.emit('waiting');
       if (data.type === 'error') this.fail(new Error(data.message));
@@ -203,13 +208,23 @@ export class StreamPlayer extends EventTarget {
       this.emit(waiting ? 'waiting' : 'playing');
     }
   }
+  // The PCM clock reports every 20 ms; between reports, extrapolate (at most 50 ms) so frame
+  // choice is not quantized to the report interval while audio is actually playing.
+  presentationTime() {
+    const clock = this.audioSession ?? this;
+    if (this.paused || this.videoBlocked || !this.channels || clock.timeAt === undefined) return this.time;
+    return this.time + Math.min(.05, Math.max(0, (performance.now() - clock.timeAt) / 1000));
+  }
   render() {
     this.audioSession?.advanceVideoClock();
     this.advanceVideoClock();
-    const queue = this.frameQueue;
-    if (queue.length && (this.previewFrame || queue[0].time <= this.time + .025)) {
+    const queue = this.frameQueue, now = this.presentationTime();
+    // Show a picture up to half a frame early. A fixed 25 ms lead exceeds the 16.7–20.8 ms
+    // spacing of 48–60 fps video, so the skip rule below discarded frames that were not late.
+    const lead = Math.min(.025, this.frameInterval / 2);
+    if (queue.length && (this.previewFrame || queue[0].time <= now + lead)) {
       // When behind, present the newest due frame and skip the older ones.
-      while (!this.previewFrame && queue.length > 1 && queue[1].time <= this.time + .025) {
+      while (!this.previewFrame && queue.length > 1 && queue[1].time <= now + lead) {
         queue.shift().frame.close(); this.dropped++;
       }
       const frame = queue.shift();
@@ -225,7 +240,7 @@ export class StreamPlayer extends EventTarget {
         }
         if (!this.paused && this.clockStartedAt === undefined) this.clockStartedAt = performance.now();
       }
-      if (this.time - frame.time > .1) this.dropped++;
+      if (now - frame.time > .1) this.dropped++;
       this.emit('loadeddata'); this.requestVideo();
     }
     this.updateVideoBuffering();
@@ -254,7 +269,7 @@ export class StreamPlayer extends EventTarget {
   pause() {
     if (this.audioSession) { this.audioSession.pause(); return; }
     if (this.paused) return;
-    this.advanceVideoClock(); this.clockStartedAt = undefined;
+    this.advanceVideoClock(); this.clockStartedAt = this.timeAt = undefined;
     this.paused = true; this.node?.port.postMessage({ type: 'pause', epoch: this.epoch }); this.emit('pause');
   }
   async seek(value) {
@@ -265,7 +280,7 @@ export class StreamPlayer extends EventTarget {
     this.endFrame = this.time * this.sampleRate; this.audioPending = false;
     this.clearFrames(); this.videoPending = 0; this.videoEnded = false;
     this.previewFrame = true;
-    this.clockStartedAt = undefined; this.videoEndTime = undefined;
+    this.clockStartedAt = undefined; this.videoEndTime = undefined; this.timeAt = this.lastFrameTime = undefined;
     this.updateVideoBuffering();
     this.node?.port.postMessage({ type: 'seek', frame: Math.round(this.time * this.sampleRate), epoch: this.epoch });
     this.worker.postMessage({ type: 'seek', time: this.time, epoch: this.epoch });

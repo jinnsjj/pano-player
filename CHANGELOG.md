@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.52 - 2026-12-10
+
+### Added
+
+- Copy the displayed image with one click. The camera button in the transport bar puts a PNG of the playback area on the clipboard, combining the video with every visible overlay (PowerMap, grid, annotation and other plugin layers, Center marker) in on-screen order. Panorama exports at the video's native resolution, up to 8192 pixels per side; Perspective re-renders the current view at up to 4096 pixels. Works in the extension and the web player.
+
+## 0.4.51 - 2026-12-10
+
+### Added
+
+- Play high-resolution HEVC smoothly on Windows. VS Code's webview cannot decode HEVC there, so 7200 x 7200 panoramas fell back to software decoding at about 1 fps. An installed FFmpeg now drives a live hardware bridge (NVIDIA CUDA/NVENC, or D3D11VA with AMF, Quick Sync, Media Foundation or x264), found automatically on `PATH` and in WinGet, Scoop and Chocolatey folders. On an RTX 4080, a 124 Mbit/s 7200 x 7200 48 fps file reaches its first frame in about 4 s instead of 142 s and plays in real time.
+- Route SDR Main 10 HEVC through the hardware bridge as 8-bit H.264 (the display canvas is 8-bit). HDR still keeps the software decoder.
+
+### Fixed
+
+- Stop live-stream stutter: the bridge's WebCodecs decoder no longer requests `optimizeForLatency`, which stalled Chromium compositing on large frames (animation-frame p95 fell from 100 ms to 17 ms), and live video keeps up to eight decoded frames to absorb bursty delivery.
+- Stop dropping frames from 48 and 60 fps video that were on time: frames are shown at most half a frame early instead of a fixed 25 ms, and the audio clock is extrapolated between its 20 ms reports. A 4096 x 4096 60 fps file now presents 59 fps instead of 47.
+
 ## 0.4.50 - 2026-12-08
 
 ### Added

@@ -4,7 +4,7 @@ const streamIdPattern = /^[a-f0-9]{32}$/;
 
 export async function fetchVideoStream(api, time, config, signal) {
   if (signal?.aborted) throw new DOMException('Video stream cancelled.', 'AbortError');
-  const width = config?.codedWidth, height = config?.codedHeight;
+  const width = config?.codedWidth, height = config?.codedHeight, highBitDepth = config?.highBitDepth === true;
   if (!Number.isFinite(time) || time < 0 ||
     ![width, height].every(value => Number.isSafeInteger(value) && value > 0 && value <= 65536)) {
     throw new Error('Invalid video stream request.');
@@ -46,7 +46,7 @@ export async function fetchVideoStream(api, time, config, signal) {
   window.addEventListener('message', receive);
   signal?.addEventListener('abort', cancel, { once: true });
   try {
-    const opened = await request({ type: 'open-video-stream', time, width, height });
+    const opened = await request({ type: 'open-video-stream', time, width, height, ...(highBitDepth ? { highBitDepth } : {}) });
     if (closed) throw new DOMException('Video stream cancelled.', 'AbortError');
     if (typeof opened.streamId !== 'string' || !streamIdPattern.test(opened.streamId)) throw new Error('Invalid video stream response.');
     streamId = opened.streamId;

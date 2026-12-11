@@ -41,7 +41,7 @@ test('web build ships a self-contained static player and decoder assets', { skip
   assert.doesNotMatch(plugin, /\/Users\//, 'Ship implementation, not host-specific paths');
 });
 test('extension package includes only explicitly allowed runtime and documentation assets', () => {
-  const rules = fs.readFileSync(path.join(__dirname, '../.vscodeignore'), 'utf8').trim().split('\n');
+  const rules = fs.readFileSync(path.join(__dirname, '../.vscodeignore'), 'utf8').trim().split(/\r?\n/);
   assert.equal(rules[0], '**/*');
   for (const name of require('../public-assets.cjs').media) {
     assert.ok(rules.includes('!media/' + name) || (name.startsWith('LICENSE-') && rules.includes('!media/LICENSE-*.txt')), name);

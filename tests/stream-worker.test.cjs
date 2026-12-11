@@ -9,7 +9,7 @@ test('local files use BlobSource for playback and envelopes without URL media re
     let opened;
     const track = { codec: 'flac', getDecoderConfig: async () => ({ numberOfChannels: 4, sampleRate: 48000 }),
       getName: async () => '', getLanguageCode: async () => 'und' };
-    const source = fs.readFileSync(require.resolve('../src/stream-worker.js'), 'utf8').replace(/^import .*;\n/gm, '');
+    const source = fs.readFileSync(require.resolve('../src/stream-worker.js'), 'utf8').replace(/^import .*;\r?\n/gm, '');
     vm.runInNewContext(source, { self, postMessage: data => sent.push(data), resourceFetch() { throw new Error('No media fetch'); },
       BlobSource: class { constructor(value) { opened = value; } },
       UrlSource: class { constructor() { throw new Error('Local media must not use UrlSource'); } },
@@ -36,7 +36,7 @@ test('worker enumerates audio tracks, selects by index and rejects unsupported s
   for (const selected of [undefined, 2, 0, -1, 20, 1.5]) {
     const sent = [], self = {}, starts = [];
     let sinkTrack;
-    const source = fs.readFileSync(require.resolve('../src/stream-worker.js'), 'utf8').replace(/^import .*;\n/gm, '');
+    const source = fs.readFileSync(require.resolve('../src/stream-worker.js'), 'utf8').replace(/^import .*;\r?\n/gm, '');
     vm.runInNewContext(source, { self, postMessage: data => sent.push(data), resourceFetch() {},
       Input: class {
         getAudioTracks = async () => tracks;
@@ -71,7 +71,7 @@ test('worker enumerates audio tracks, selects by index and rejects unsupported s
 test('video-only worker opens and serves frames without audio decoders', async () => {
   const sent = [], self = {};
   const track = { getDecoderConfig: async () => ({ codedWidth: 640, codedHeight: 320 }) };
-  const source = fs.readFileSync(require.resolve('../src/stream-worker.js'), 'utf8').replace(/^import .*;\n/gm, '');
+  const source = fs.readFileSync(require.resolve('../src/stream-worker.js'), 'utf8').replace(/^import .*;\r?\n/gm, '');
   vm.runInNewContext(source, { self, postMessage: data => sent.push(data), resourceFetch() {},
     prepareVideoDecoder: async () => 'WebCodecs',
     cancelHevcDecoding() {},
@@ -104,7 +104,7 @@ test('AAC metadata and envelope use the decoder header channel count before play
     const config = { numberOfChannels: 2, sampleRate: 44100 };
     const track = { codec: 'aac', getDecoderConfig: async () => config,
       getName: async () => '', getLanguageCode: async () => 'und' };
-    const source = fs.readFileSync(require.resolve('../src/stream-worker.js'), 'utf8').replace(/^import .*;\n/gm, '');
+    const source = fs.readFileSync(require.resolve('../src/stream-worker.js'), 'utf8').replace(/^import .*;\r?\n/gm, '');
     vm.runInNewContext(source, { self, postMessage: data => sent.push(data), Blob, URL, importScripts() {},
       loadLibav: async () => ({}),
       resourceFetch: async () => ({ ok: true, text: async () => '' }),

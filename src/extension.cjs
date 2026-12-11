@@ -109,9 +109,10 @@ function activate(context) {
             try {
               const { openVideoStream } = require('./video-proxy.cjs');
               const stream = await openVideoStream(mediaUri.fsPath, { signal: opening.abort.signal,
-                time: message.time, width: message.width, height: message.height });
+                time: message.time, width: message.width, height: message.height, highBitDepth: message.highBitDepth === true });
               if (disposed || opening.abort.signal.aborted) { stream.dispose(); return; }
               opening.stream = stream;
+              log.appendLine(`${path.basename(mediaUri.fsPath)}: system video via ${stream.backend} at ${Number(message.time).toFixed(2)} s`);
               await panel.webview.postMessage({ ...response, streamId: opening.id, backend: stream.backend });
             } catch (error) {
               if (!disposed && !opening.abort.signal.aborted) void panel.webview.postMessage({ ...response, error: error?.message || String(error) });

@@ -152,16 +152,22 @@ WASM and video decoding. Browser-only vscode.dev without a remote host is unsupp
 Source media is not modified or uploaded to a third-party service.
 
 HEVC video uses native WebCodecs when the environment supports the file's
-configuration. For Main 8-bit SDR on a trusted macOS workspace host, an installed
-FFmpeg can instead use VideoToolbox to decode HEVC and hardware-encode a live H.264
-stream for WebCodecs. This is system hardware decoding plus a lossy video transport,
+configuration. For Main or Main 10 SDR on a trusted macOS or Windows workspace host,
+an installed FFmpeg can instead decode HEVC in hardware and encode a live 8-bit H.264
+stream for WebCodecs: VideoToolbox on macOS; on Windows CUDA decoding, `scale_cuda`
+and NVENC, else D3D11VA decoding with AMF, Quick Sync, Media Foundation or x264.
+Windows backends are chosen by a tiny probe encode (cached per extension host); a
+backend that exits before producing output is replaced by the next one. Windows
+discovery checks `PATH` plus the WinGet, Scoop and Chocolatey link folders, common
+manual install folders and WinGet FFmpeg package folders.
+This is system hardware decoding plus a lossy video transport,
 not direct zero-copy HEVC presentation. Fragmented MP4 is consumed incrementally;
 there is no whole-file preparation or video cache. The sequential video buffer is
 bounded to 8 MiB, and demand-driven reads apply backpressure to the native process.
 Seeking aborts the old stream and starts a new decoder at the original timestamp.
 Source audio, tracks, timestamps, orientation and annotation coordinates are not
 converted. The display bridge is limited to 4096 pixels per dimension, preserving
-aspect ratio. Main 10 and HDR skip this conversion. No media is uploaded, no server
+aspect ratio. HDR skips this conversion. No media is uploaded, no server
 is started, and original files are never overwritten. Closing an editor cancels
 its native decoder. The standalone web player never runs host FFmpeg.
 

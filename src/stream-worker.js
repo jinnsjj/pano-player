@@ -40,6 +40,7 @@ async function openNativeVideo(time, generation) {
   videoAbort?.abort(); videoInput?.dispose(); videoInput = undefined;
   const abort = videoAbort = new AbortController();
   const query = new URLSearchParams({ time, width: nativeVideo.codedWidth, height: nativeVideo.codedHeight });
+  if (/^(?:hvc1|hev1)\.2\./.test(nativeVideo.codec)) query.set('depth', '10');
   const response = await resourceFetch('pano-native:video?' + query, { signal: abort.signal });
   if (!response.ok || !response.body) throw new Error('Cannot open the system video decoder.');
   const candidate = new Input({ formats: ALL_FORMATS,
@@ -52,7 +53,7 @@ async function openNativeVideo(time, generation) {
     if (!supported?.supported) throw new Error('System H.264 video is not supported by this webview.');
     if (abort.signal.aborted || generation !== epoch) throw new Error('System video stream superseded.');
     videoInput = candidate;
-    videoSink = new VideoSampleSink(track, { hardwareAcceleration: 'prefer-hardware', optimizeForLatency: true });
+    videoSink = new VideoSampleSink(track, { hardwareAcceleration: 'prefer-hardware' });
     return { config, backend: response.headers.get('X-Pano-Backend') + ' live + WebCodecs' };
   } catch (error) { candidate.dispose(); abort.abort(); throw error; }
 }
@@ -101,8 +102,9 @@ async function open(url, libav, selectedTrack, time = 0, envelope = false, file,
     } finally { input.dispose(); }
     return;
   }
-  // An 8-bit live AVC bridge must not silently replace Main 10 or HDR precision.
-  const streamCompatible = /^(?:hvc1|hev1)\.1\./.test(videoConfig?.codec || '') &&
+  // The live AVC bridge is 8-bit: SDR Main 10 is converted for display (the canvas is 8-bit too),
+  // but HDR transfer functions are never tone-mapped silently.
+  const streamCompatible = /^(?:hvc1|hev1)\.[12]\./.test(videoConfig?.codec || '') &&
     !['smpte2084', 'arib-std-b67', 'pq', 'hlg'].includes(videoConfig?.colorSpace?.transfer);
   if (hostVideo && videoTrack?.codec === 'hevc' && streamCompatible) {
     const native = await globalThis.VideoDecoder?.isConfigSupported(videoConfig).catch(() => null);
